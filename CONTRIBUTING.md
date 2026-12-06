@@ -35,8 +35,14 @@ cd todo-in-memory
 ```
 
 - 비밀 키, 비밀번호, 개인 환경 설정 파일은 커밋하지 않습니다.
-- 리뷰와 CI 확인 후 PR을 병합하며 `main`과 `dev`에 직접 push하지 않습니다.
 
-## GitHub 저장소 설정 권장사항
+## GitHub Ruleset (`main`)
 
-GitHub 저장소에서 `main`을 기본 브랜치로 지정하고 `Settings → Rules → Rulesets`(또는 `Branches`)에서 `main` 보호 규칙을 설정하세요. 직접 push를 금지하고 PR을 통한 병합 및 `CI / Verify` 상태 검사를 요구하면 안정 브랜치를 보호할 수 있습니다. 이 프로젝트의 현재 방식에서는 `dev`에 직접 푸시하므로, `dev`에는 직접 푸시를 막는 규칙을 적용하지 않습니다. 보호 설정은 저장소 파일만으로 적용되지 않으며, 원격 저장소에서 별도로 설정해야 합니다.
+저장소의 `main` 대상 Ruleset은 `Active` 상태이며, 타깃 기준은 `Default`입니다. 현재 기본 브랜치는 `main`이고 bypass 목록은 비어 있습니다. 적용 중인 규칙은 다음과 같습니다.
+
+- 병합 전에 Pull Request가 필요합니다.
+- 병합 전에 PR 대화(conversation)를 모두 해결해야 합니다.
+- 설정된 상태 검사가 통과해야 합니다.
+- 브랜치 삭제와 force push가 제한됩니다.
+
+이 Ruleset은 `main`을 보호하며, 현재 `dev`는 직접 커밋·푸시하는 개발 브랜치로 사용합니다. Ruleset 자체는 GitHub 저장소 설정에서 관리되며 이 문서만으로 설정이 변경되지는 않습니다.

@@ -1,6 +1,6 @@
 # Todo In-Memory
 
-Spring Boot와 Java로 만드는 인메모리 Todo 애플리케이션 학습 프로젝트입니다. 현재는 애플리케이션 및 계층별 패키지의 초기 스캐폴드이며, Todo CRUD 기능은 아직 구현되지 않았습니다.
+Spring Boot와 Java로 만드는 인메모리 Todo 애플리케이션 학습 프로젝트입니다. Todo 생성·조회·수정·삭제 API와 Swagger 문서를 제공합니다. 데이터는 메모리에 저장되므로 애플리케이션을 재시작하면 초기화됩니다.
 
 ## 기술 스택
 
@@ -18,7 +18,7 @@ cd todo-in-memory
 ./gradlew bootRun
 ```
 
-애플리케이션은 기본적으로 `http://localhost:8080`에서 실행됩니다. API 문서 UI는 `http://localhost:8080/swagger-ui/index.html`에서 확인할 수 있습니다. 아직 컨트롤러 엔드포인트는 구현되지 않았습니다.
+애플리케이션은 기본적으로 `http://localhost:8080`에서 실행됩니다. API 문서 UI는 `http://localhost:8080/swagger-ui/index.html`에서 확인할 수 있습니다. Todo API 기본 경로는 `/api/todos/v1`이며, 전체·단건 조회(`GET`), 생성(`POST`), 수정(`PUT`), 삭제(`DELETE`)를 지원합니다.
 
 ## 테스트 및 검증
 

@@ -1,17 +1,32 @@
-# Todo In-Memory
+# Todo API 학습 프로젝트
 
-Spring Boot와 Java로 만드는 인메모리 Todo 애플리케이션 학습 프로젝트입니다. Todo 생성·조회·수정·삭제 API와 Swagger 문서를 제공합니다. 데이터는 메모리에 저장되므로 애플리케이션을 재시작하면 초기화됩니다.
+Spring Boot와 Java로 Todo API를 구현하며 저장 방식의 발전 과정과 실무형 Git 운영 흐름을 함께 학습하는 프로젝트입니다. `todo-in-memory`는 메모리 기반 구현이고, `todo-mysql`은 JPA·MySQL 영속성과 보안·통합 테스트까지 확장한 단계입니다.
+
+## 구현 단계 및 현재 진행 과정
+
+| 단계 | 모듈 | API 경로 | 저장소 / 구조 | 보안 및 테스트 | 상태 |
+|---|---|---|---|---|---|
+| 1단계 | `todo-in-memory` | `/api/todos/v1` | `HashMap` 인메모리 저장소, 단일 `Todo` 모델 | `@WebMvcTest` + 인메모리 단위 테스트 | 완료 |
+| 2단계 | `todo-mysql` | `/api/todos/v2` | Spring Data JPA + MySQL 8, `Entity`/`DTO`/`Mapper` 분리, `@Transactional` | Spring Security(HTTP Basic, `ROLE_USER`), 인증·CSRF MockMvc 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 | 완료 |
+
+- `todo-in-memory`: 해시 테이블과 리스트를 사용하는 인메모리 저장소입니다. 서버를 재시작하면 데이터가 유실됩니다.
+- `todo-mysql`: 인메모리 초안에서 출발해 JPA 엔티티(`Todo`), `TodoRepository`, 요청/응답 DTO(`TodoRequestDto`, `TodoResponseDto`), `EntityDtoMapper`, HTTP Basic 인증(`SecurityConfig`, `TodoAuthProperties`), Testcontainers 기반 통합 테스트로 발전시킨 단계입니다. 두 디렉터리를 나란히 두어 구현 방식의 차이를 비교합니다.
 
 ## 기술 스택
 
 - Java 21
 - Spring Boot 3.3.1
-- Gradle Wrapper 8.8
-- Springdoc OpenAPI
+- Spring Data JPA / MySQL 8 (`mysql-connector-j`)
+- Spring Security (HTTP Basic, BCrypt)
+- Gradle Wrapper 8.8 / Spotless (Google Java Format)
+- Springdoc OpenAPI (Swagger UI)
+- JUnit 5 / Testcontainers (`mysql:8.0.32`)
 
 ## 시작하기
 
-Java 21이 설치되어 있는지 확인한 뒤 앱 디렉터리에서 실행합니다.
+Java 21이 설치되어 있는지 확인한 뒤 실행할 모듈 디렉터리에서 애플리케이션을 기동합니다.
+
+### 1) `todo-in-memory` (v1)
 
 ```bash
 cd todo-in-memory
@@ -20,15 +35,34 @@ cd todo-in-memory
 
 애플리케이션은 기본적으로 `http://localhost:8080`에서 실행됩니다. API 문서 UI는 `http://localhost:8080/swagger-ui/index.html`에서 확인할 수 있습니다. Todo API 기본 경로는 `/api/todos/v1`이며, 전체·단건 조회(`GET`), 생성(`POST`), 수정(`PUT`), 삭제(`DELETE`)를 지원합니다.
 
+### 2) `todo-mysql` (v2)
+
+MySQL 서버와 `todo_db` 데이터베이스가 준비되어 있어야 합니다. `todo-mysql` 디렉터리에서 예시 환경 파일을 복사하고 DB 및 API Basic 인증 값을 로컬 값으로 수정한 뒤 실행합니다.
+
+```bash
+cd todo-mysql
+cp .env.example .env
+# .env의 DB_PASSWORD와 TODO_AUTH_PASSWORD를 로컬 비밀번호로 설정
+./gradlew bootRun
+```
+
+- API 기본 경로는 `/api/todos/v2`이며, 모든 요청은 `.env`에 설정한 계정으로 HTTP Basic 인증(`ROLE_USER`)이 필요합니다.
+- `.env`는 Git에서 제외됩니다. `application.properties`는 환경 변수 또는 로컬 `.env` 파일에서 DB와 인증 설정을 읽습니다. `.env.example`에는 실제 비밀번호를 넣지 마세요.
+
 ## 테스트 및 검증
 
 ```bash
+# 1단계: todo-in-memory 검증
 cd todo-in-memory
-./gradlew test
+./gradlew check
+
+# 2단계: todo-mysql 검증 (Docker 실행 필요 — Testcontainers가 MySQL 8.0.32 컨테이너를 자동 기동)
+cd ../todo-mysql
 ./gradlew check
 ```
 
-GitHub Actions는 Java 21 환경에서 `./gradlew check`를 실행합니다.
+- `todo-mysql`의 `TodoServiceTests`와 `TodoApplicationTests`는 Testcontainers와 테스트 전용 인증 프로퍼티를 사용하므로 로컬 MySQL이나 `.env` 파일 없이도 Docker 환경에서 독립적으로 검증할 수 있습니다.
+- GitHub Actions는 Java 21 환경에서 `todo-in-memory`의 `./gradlew check`를 실행합니다.
 
 ## 프로젝트 구조
 
@@ -48,23 +82,58 @@ GitHub Actions는 Java 21 환경에서 `./gradlew check`를 실행합니다.
 │       │   ├── repository/
 │       │   └── service/
 │       └── test/java/com/asdf/todo/
+├── todo-mysql/
+│   ├── .env.example
+│   ├── build.gradle
+│   ├── gradle/wrapper/
+│   └── src/
+│       ├── main/java/com/asdf/todo/
+│       │   ├── config/
+│       │   ├── controller/
+│       │   ├── dto/
+│       │   ├── entity/
+│       │   ├── repository/
+│       │   ├── service/
+│       │   └── util/
+│       └── test/java/com/asdf/todo/
 ├── CONTRIBUTING.md
 └── README.md
 ```
 
-## 기여 및 Git 규칙
+## Git 구조 및 운영 과정
 
-`main`은 안정 및 배포 브랜치로 보호하고, `dev`는 일상적인 개발 브랜치로 사용합니다. 이 학습 프로젝트에서는 별도의 기능 브랜치를 만들지 않고 `dev`에 직접 커밋한 뒤 푸시합니다. 변경을 검증하고 릴리스할 준비가 되면 GitHub에서 `dev`를 대상으로 `main`에 PR을 열고, CI와 검토를 통과한 뒤 병합합니다. `main`에는 직접 커밋하거나 푸시하지 않습니다.
+`main`은 안정 및 배포 브랜치로 GitHub Ruleset으로 보호하고, `dev`는 일상적인 개발 브랜치로 사용합니다. 1인 학습 프로젝트에서는 브랜치가 불필요하게 복잡해지지 않도록 `dev`에서 개발·검증·푸시하고, 단계 완료 시 `dev → main` PR로 병합하는 흐름을 따릅니다.
 
-```bash
-git switch dev
-# 변경 작업 후
-cd todo-in-memory
-./gradlew check
-cd ..
-git add path/to/changed-file
-git commit -m "feat(todo): 할 일 기능 추가"
-git push -u origin dev
+```text
+[개발] dev 브랜치에서 커밋 & ./gradlew check 검증 ──▶ git push origin dev
+                                                           │
+                                              GitHub에서 dev → main PR 생성
+                                                           │
+                                               CI 통과 및 검토 후 Merge
+                                                           ▼
+[배포] main 브랜치(Ruleset 보호: 직접 푸시·강제 푸시 금지) 반영
+                                                           │
+[동기화] 로컬에서 git fetch --prune && git fetch origin main:main
 ```
 
-`dev`를 처음 원격에 푸시할 때는 `-u`로 upstream을 설정하고, 이후에는 `git push`를 사용하면 됩니다. 커밋 메시지와 PR 작성 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
+### 일상 작업 루틴
+
+```bash
+# 1. dev 브랜치에서 작업 후 검증·커밋·푸시
+git switch dev
+cd todo-mysql
+./gradlew check
+cd ..
+git add <changed-files>
+git commit -m "feat(todo-mysql): 변경 내용 요약"
+git push origin dev
+
+# 2. GitHub에서 dev → main PR 생성 및 병합 후 로컬 main 동기화
+git fetch --prune
+git fetch origin main:main
+
+# 3. 필요 시 별도 기능 브랜치를 썼다면 병합 직후 삭제
+git branch -d feat/<branch-name>
+```
+
+`dev`를 처음 원격에 푸시할 때는 `git push -u origin dev`로 upstream을 설정하고, 이후에는 `git push`를 사용합니다. 상세한 커밋 메시지 규칙, PR 체크리스트, `main` Ruleset 설정은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.

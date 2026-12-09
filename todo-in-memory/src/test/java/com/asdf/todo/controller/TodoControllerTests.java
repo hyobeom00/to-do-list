@@ -33,8 +33,6 @@ public class TodoControllerTests {
     private MockMvc
             mockMvc; // 스프링 MVC 애플리케이션의 요청과 응답을 테스트하기 위한 유틸리티 클래스로 perform()메소드는 HTTP 요청을 실행하며,
 
-    // andExpect() 메소드는 상태 코드와 JSON 응답의 특정 필드 확인을 통해 HTTP 응답을 검증한다.
-
     @MockBean
     private TodoService
             todoService; // 모의 객체를 스프링 컨텍스트에 주입한다. TodoController 테스트에서는 TodoService를 모킹할 때 사용한다.
@@ -76,6 +74,7 @@ public class TodoControllerTests {
         given(todoService.findAll()).willReturn(Collections.singletonList(todo));
 
         mockMvc.perform(get("/api/todos/v1").accept(MediaType.APPLICATION_JSON))
+                // andExpect() 메소드는 상태 코드와 JSON 응답의 특정 필드 확인을 통해 HTTP 응답을 검증한다.
                 // 목록이 있으면 200과 응답 배열의 첫 Todo 정보를 확인한다.
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1L))

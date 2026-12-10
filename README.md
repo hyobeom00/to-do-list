@@ -71,6 +71,8 @@ cd ../todo-mysql
 ├── .github/
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/ci.yml
+├── docs/
+│   └── REFACTORING_ROADMAP.md
 ├── todo-in-memory/
 │   ├── build.gradle
 │   ├── gradle/wrapper/
@@ -136,4 +138,4 @@ git fetch origin main:main
 git branch -d feat/<branch-name>
 ```
 
-`dev`를 처음 원격에 푸시할 때는 `git push -u origin dev`로 upstream을 설정하고, 이후에는 `git push`를 사용합니다. 상세한 커밋 메시지 규칙, PR 체크리스트, `main` Ruleset 설정은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
+`dev`를 처음 원격에 푸시할 때는 `git push -u origin dev`로 upstream을 설정하고, 이후에는 `git push`를 사용합니다. 상세한 커밋 메시지 규칙, PR 체크리스트, `main` Ruleset 설정은 [CONTRIBUTING.md](CONTRIBUTING.md)를, 교재 대비 후속 리팩터링 및 보안 학습 백로그는 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를 참고하세요.

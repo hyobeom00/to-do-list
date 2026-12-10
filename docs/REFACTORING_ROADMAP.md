@@ -1,0 +1,65 @@
+# 리팩터링 및 보안·최신화 학습 로드맵
+
+교재 공식 저장소([sean-lab/eog-springboot3-public](https://github.com/sean-lab/eog-springboot3-public)) 전체 모듈과 현재 `todo-mysql` 구현을 비교해 정리한 **후속 리팩터링 및 실무 보안 학습 백로그**입니다.
+
+> 교재 다음 파트(`minilog-*`) 진도를 우선 진행하고, 단계가 마무리될 때 아래 항목을 하나씩 리팩터링 과제로 꺼내 적용하는 용도로 관리합니다.
+
+## 1. 교재 저장소 전체 로드맵 (`sean-lab/eog-springboot3-public`)
+
+| 순서 | 모듈 | 핵심 학습 주제 | 진행 상태 |
+|---|---|---|---|
+| 1 | `todo-in-memory` | REST CRUD, Swagger(OpenAPI), `@WebMvcTest` / 단위 테스트 | 완료 |
+| 2 | `todo-mysql` | Spring Data JPA, MySQL, DTO/Mapper, `@Transactional`, Testcontainers | 완료 (보안·테스트 선행 보강) |
+| 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 예정 |
+| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`USER`/`ADMIN`), 인증 필터 | 예정 |
+| 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 예정 |
+| 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), `Dockerfile` 컨테이너화 | 예정 |
+
+## 2. 교재 대비 선행 개선 완료 항목 (`todo-mysql`)
+
+- [x] **DB 시크릿 분리**: `application.properties`의 평문 비밀번호(`dev_password`) 제거 → `.env` / [`.env.example`](../todo-mysql/.env.example) + [`.gitignore`](../todo-mysql/.gitignore) 분리
+- [x] **API 인증 선행 적용**: [`SecurityConfig`](../todo-mysql/src/main/java/com/asdf/todo/config/SecurityConfig.java), [`TodoAuthProperties`](../todo-mysql/src/main/java/com/asdf/todo/config/TodoAuthProperties.java) 추가 (HTTP Basic, BCrypt, `ROLE_USER`, 계정 누락 시 기동 차단)
+- [x] **의존성 최신화 일부**: 구버전 `mysql-connector-java` 제거 → Spring Boot 관리 `com.mysql:mysql-connector-j`, Testcontainers `1.20.1` → `1.21.4`
+- [x] **테스트 보강**:
+  - [`TodoControllerTests`](../todo-mysql/src/test/java/com/asdf/todo/controller/TodoControllerTests.java): 401 미인증, 404 NotFound, CSRF(`.with(csrf())`), `verify()` 검증 추가
+  - [`TodoServiceTests`](../todo-mysql/src/test/java/com/asdf/todo/service/TodoServiceTests.java): `new TodoService(...)` 덮어쓰기 제거(교재 코드 주석 보존), `testFindByIdNotFound()` 추가
+  - [`TodoApplicationTests`](../todo-mysql/src/test/java/com/asdf/todo/TodoApplicationTests.java): Testcontainers + 테스트 전용 인증 프로퍼티로 독립 실행 구성
+- [x] **Git 협업 프로세스**: Conventional Commits, Spotless(AOSP), `main` Ruleset, `dev → main` PR 릴리스 흐름 정립
+
+## 3. `todo-mysql` 후속 리팩터링 백로그
+
+### 3-1. 의존성 및 보안 패치 최신화
+- [ ] **Spring Boot 버전 업그레이드**: [`build.gradle`](../todo-mysql/build.gradle)의 `3.3.1`은 구 패치 버전이므로 최신 지원 버전과 호환 `springdoc-openapi`로 업그레이드하며 CVE 대응 연습
+- [ ] **Lombok 스코프 정리**: [`build.gradle`](../todo-mysql/build.gradle)의 `implementation 'org.projectlombok:lombok'` → `compileOnly 'org.projectlombok:lombok'`으로 변경 (런타임 불필요 의존성 제거)
+
+### 3-2. 입력값 검증 및 전역 예외 처리
+- [ ] **Bean Validation 도입**: `spring-boot-starter-validation` 추가 후 [`TodoRequestDto`](../todo-mysql/src/main/java/com/asdf/todo/dto/TodoRequestDto.java)의 Lombok `@NonNull`(누락 시 NPE 500 발생)을 `@NotBlank`, `@Size` 등 Jakarta Validation + 컨트롤러 `@Valid`로 전환
+- [ ] **전역 예외 처리(`@RestControllerAdvice`)**: Spring Boot 3 표준 `ProblemDetail`(RFC 7807) 기반 에러 응답 구조 적용 (`400 Bad Request`, `404 Not Found` 등 일관된 JSON 오류 형식)
+
+### 3-3. JPA · 객체지향 · 트랜잭션 개선
+- [ ] **엔티티 `@Data` 제거**: [`Todo`](../todo-mysql/src/main/java/com/asdf/todo/entity/Todo.java)에서 `@Data` 제거 → `@Getter`, 보호된 기본 생성자(`@NoArgsConstructor(access = AccessLevel.PROTECTED)`), 명시적 도메인 변경 메서드(`update(...)`)로 캡슐화
+- [ ] **생성자 의존성 주입 통일**: [`TodoController`](../todo-mysql/src/main/java/com/asdf/todo/controller/TodoController.java)의 `@Autowired private TodoService todoService;` → `private final TodoService` 생성자 주입으로 변경
+- [ ] **Dirty Checking 기반 수정 로직**: [`TodoService.update()`](../todo-mysql/src/main/java/com/asdf/todo/service/TodoService.java)에서 컨트롤러 사전 조회 후 새 엔티티를 `save()`하는 대신, 서비스 단일 트랜잭션 내에서 `findById()` → 엔티티 상태 변경(변경 감지)으로 통합
+- [ ] **DB 스키마 마이그레이션 도입**: [`application.properties`](../todo-mysql/src/main/resources/application.properties)의 `spring.jpa.hibernate.ddl-auto=update`를 운영 안전 설정(`validate`) + **Flyway** 버전 관리로 전환
+
+### 3-4. REST API 보안 및 CI/CD 보강
+- [ ] **Stateless REST 보안 정책 점검**: [`SecurityConfig`](../todo-mysql/src/main/java/com/asdf/todo/config/SecurityConfig.java)의 세션 생성 정책(`SessionCreationPolicy.STATELESS`), CSRF 정책, Swagger UI(`/swagger-ui/**`, `/v3/api-docs/**`) 환경별 노출 정책(`dev`/`prod` 분리) 설계
+- [ ] **GitHub Actions CI 확장**: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)에 `todo-mysql`의 `./gradlew check --no-daemon` 작업 추가 (Testcontainers + Docker 기반 자동 통합 테스트)
+
+## 4. 향후 `minilog-*` 단계별 주의·보안 체크포인트
+
+교재 후반부 예제 코드(`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`, `minilog-graphql-with-docker`)를 학습할 때 **그대로 복사하지 않고 반드시 개선해야 할 항목**입니다.
+
+- [ ] **시크릿·인프라 주소 하드코딩 금지** (`minilog-jpa-with-auth`, `minilog-graphql-with-docker`)
+  - 교재 `application.properties`의 `jwt.secret` 평문 키와 `dev_password`, `application-prod.properties`의 AWS RDS 호스트 하드코딩 제거 → `.env` / 환경변수 주입 + 충분한 길이의 무작위 시크릿 키 사용
+- [ ] **JWT 라이브러리(`jjwt`) 최신화 및 토큰 전략 보완** (`minilog-jpa-with-auth`)
+  - 교재의 `jjwt 0.11.5` deprecated API(`Jwts.parserBuilder()`, `SignatureAlgorithm`, `SecretKeySpec`) → `jjwt 0.12.x` API(`Jwts.parser().verifyWith(...)`, `Keys.hmacShaKeyFor(...)`)로 전환
+  - Access Token 단독 발급의 한계 이해 및 Refresh Token / 만료·폐기 전략 학습
+- [ ] **인가(Authorization) 및 권한 상승 점검** (`minilog-jpa-with-auth`)
+  - `POST /api/v2/user`, `GET /api/v2/user/{userId}` 무인증 구간에서 불필요한 사용자 정보 노출이나 요청 DTO를 통한 권한 조작 가능성 차단
+- [ ] **프로덕션 노출 설정 분리** (`minilog-graphql`, `minilog-graphql-with-docker`)
+  - `spring.graphql.graphiql.enabled=true`, `spring.jpa.hibernate.ddl-auto=update`, `spring.jpa.show-sql=true`가 `prod` 프로파일에 그대로 켜지지 않도록 `dev`/`prod` 분리
+- [ ] **GraphQL 의존성 충돌 제거** (`minilog-graphql`)
+  - `spring-boot-starter-graphql`과 구버전 `com.graphql-java-kickstart:11.1.0` 혼용 제거 및 Spring Boot 공식 GraphQL 스타터 기준으로 정리
+- [ ] **Docker 이미지 보안·경량화** (`minilog-graphql-with-docker`)
+  - 지원 종료된 `FROM openjdk:21-jdk-slim` + `root` 실행 대신 `eclipse-temurin:21-jre-alpine` 기반 **멀티 스테이지 빌드 + non-root 유저**로 작성

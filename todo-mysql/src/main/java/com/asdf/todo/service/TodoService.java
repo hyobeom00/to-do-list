@@ -1,43 +1,54 @@
 package com.asdf.todo.service;
 
-import com.asdf.todo.model.Todo;
-import com.asdf.todo.repository.TodoInMemoryRepository;
+import com.asdf.todo.dto.TodoRequestDto;
+import com.asdf.todo.dto.TodoResponseDto;
+import com.asdf.todo.entity.Todo;
+import com.asdf.todo.repository.TodoRepository;
+import com.asdf.todo.util.EntityDtoMapper;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-@Service // @Service,@Repository,@Component 등의 애너테이션이 붙은 클래스를 빈으로 등록한다.
+@Service
 public class TodoService {
-    private final TodoInMemoryRepository todoRepository;
+    private final TodoRepository todoRepository;
 
-    // @Autowired는 1. 생성자 주입, 2 필드 주입, 3. 세터 주입이 가능하다. 단 필드 주입은 권장하지 않는다.
-    @Autowired // 생성자에 TodoInMemoryRepository를 의존성을 주입한다.(DI)
-    public TodoService(TodoInMemoryRepository todoRepository) {
+    @Autowired
+    public TodoService(TodoRepository todoRepository) {
         this.todoRepository = todoRepository;
     }
 
-    // All Read
-    public List<Todo> findAll() {
-        return todoRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<TodoResponseDto> findAll() {
+        return todoRepository.findAll().stream()
+                .map(EntityDtoMapper::toDto)
+                .collect(Collectors.toList());
     }
 
-    // Target Read
-    public Todo findById(Long id) {
-        return todoRepository.findById(id);
+    @Transactional(readOnly = true)
+    public TodoResponseDto findById(Long id) {
+        return todoRepository.findById(id).map(EntityDtoMapper::toDto).orElse(null);
     }
 
-    // Create
-    public Todo save(Todo todo) {
-        return todoRepository.save(todo);
+    @Transactional
+    public TodoResponseDto save(TodoRequestDto todoRequestDto) {
+        Todo todo = EntityDtoMapper.toEntity(todoRequestDto);
+        Todo savedTodo = todoRepository.save(todo);
+        return EntityDtoMapper.toDto(savedTodo);
     }
 
-    // Update
-    public Todo update(Long id, Todo todo) {
+    @Transactional
+    public TodoResponseDto update(Long id, TodoRequestDto todoRequestDto) {
+        Todo todo = EntityDtoMapper.toEntity(todoRequestDto);
         todo.setId(id);
-        return todoRepository.save(todo);
+
+        Todo updatedTodo = todoRepository.save(todo);
+        return EntityDtoMapper.toDto(updatedTodo);
     }
 
-    // Delete
+    @Transactional
     public void delete(Long id) {
         todoRepository.deleteById(id);
     }

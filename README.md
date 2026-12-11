@@ -1,6 +1,6 @@
-# Todo API 학습 프로젝트
+# Spring Boot API 학습 프로젝트 (Todo · Minilog)
 
-Spring Boot와 Java로 Todo API를 구현하며 저장 방식의 발전 과정과 실무형 Git 운영 흐름을 함께 학습하는 프로젝트입니다. `todo-in-memory`는 메모리 기반 구현이고, `todo-mysql`은 JPA·MySQL 영속성과 보안·통합 테스트까지 확장한 단계입니다.
+Spring Boot와 Java로 REST API를 구현하며 저장 방식의 발전 과정, 다중 엔티티 설계, 실무형 Git 운영 흐름을 함께 학습하는 프로젝트입니다. `todo-in-memory`는 메모리 기반 구현이고, `todo-mysql`은 JPA·MySQL 영속성과 보안·통합 테스트까지 확장한 단계이며, `minilog-jpa`는 다중 엔티티 기반의 Minilog API 서버로 확장하는 단계입니다.
 
 ## 구현 단계 및 현재 진행 과정
 
@@ -8,16 +8,18 @@ Spring Boot와 Java로 Todo API를 구현하며 저장 방식의 발전 과정�
 |---|---|---|---|---|---|
 | 1단계 | `todo-in-memory` | `/api/todos/v1` | `HashMap` 인메모리 저장소, 단일 `Todo` 모델 | `@WebMvcTest` + 인메모리 단위 테스트 | 완료 |
 | 2단계 | `todo-mysql` | `/api/todos/v2` | Spring Data JPA + MySQL 8, `Entity`/`DTO`/`Mapper` 분리, `@Transactional` | Spring Security(HTTP Basic, `ROLE_USER`), 인증·CSRF MockMvc 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 | 완료 |
+| 3단계 | `minilog-jpa` | `/api/v1` (예정) | Spring Data JPA + MySQL 8, 다중 엔티티(`User`/`Article`/`Follower`), 피드 조회, `GlobalExceptionHandler` | `.env` 시크릿 분리, Testcontainers(`1.21.4` BOM 통일), 컨트롤러·서비스 테스트 스켈레톤 | 진행 중 (스캐폴딩 완료) |
 
 - `todo-in-memory`: 해시 테이블과 리스트를 사용하는 인메모리 저장소입니다. 서버를 재시작하면 데이터가 유실됩니다.
-- `todo-mysql`: 인메모리 초안에서 출발해 JPA 엔티티(`Todo`), `TodoRepository`, 요청/응답 DTO(`TodoRequestDto`, `TodoResponseDto`), `EntityDtoMapper`, HTTP Basic 인증(`SecurityConfig`, `TodoAuthProperties`), Testcontainers 기반 통합 테스트로 발전시킨 단계입니다. 두 디렉터리를 나란히 두어 구현 방식의 차이를 비교합니다.
+- `todo-mysql`: 인메모리 초안에서 출발해 JPA 엔티티(`Todo`), `TodoRepository`, 요청/응답 DTO(`TodoRequestDto`, `TodoResponseDto`), `EntityDtoMapper`, HTTP Basic 인증(`SecurityConfig`, `TodoAuthProperties`), Testcontainers 기반 통합 테스트로 발전시킨 단계입니다. `todo-in-memory`와 나란히 두어 저장 방식의 차이를 비교합니다.
+- `minilog-jpa`: 사용자(`User`), 게시글(`Article`), 팔로우(`Follower`)와 피드(`FeedController`), 전역 예외 처리(`GlobalExceptionHandler`)로 확장하는 3단계 모듈입니다. 현재 프로젝트 스캐폴딩, 호환성·보안 의존성 정리, `.env` 시크릿 분리가 완료된 상태입니다.
 
 ## 기술 스택
 
 - Java 21
 - Spring Boot 3.3.1
 - Spring Data JPA / MySQL 8 (`mysql-connector-j`)
-- Spring Security (HTTP Basic, BCrypt)
+- Spring Security (HTTP Basic, BCrypt — `todo-mysql`)
 - Gradle Wrapper 8.8 / Spotless (Google Java Format)
 - Springdoc OpenAPI (Swagger UI)
 - JUnit 5 / Testcontainers (`mysql:8.0.32`)
@@ -37,7 +39,7 @@ cd todo-in-memory
 
 ### 2) `todo-mysql` (v2)
 
-MySQL 서버와 `todo_db` 데이터베이스가 준비되어 있어야 합니다. `todo-mysql` 디렉터리에서 예시 환경 파일을 복사하고 DB 및 API Basic 인증 값을 로컬 값으로 수정한 뒤 실행합니다.
+MySQL 서버(`localhost:3306`)와 `todo_db` 데이터베이스가 준비되어 있어야 합니다. `todo-mysql` 디렉터리에서 예시 환경 파일을 복사하고 DB 및 API Basic 인증 값을 로컬 값으로 수정한 뒤 실행합니다.
 
 ```bash
 cd todo-mysql
@@ -49,6 +51,20 @@ cp .env.example .env
 - API 기본 경로는 `/api/todos/v2`이며, 모든 요청은 `.env`에 설정한 계정으로 HTTP Basic 인증(`ROLE_USER`)이 필요합니다.
 - `.env`는 Git에서 제외됩니다. `application.properties`는 환경 변수 또는 로컬 `.env` 파일에서 DB와 인증 설정을 읽습니다. `.env.example`에는 실제 비밀번호를 넣지 마세요.
 
+### 3) `minilog-jpa` (진행 중)
+
+MySQL 서버(`localhost:3307`)와 `minilog_db` 데이터베이스가 준비되어 있어야 합니다. `minilog-jpa` 디렉터리에서 예시 환경 파일을 복사하고 DB 비밀번호를 로컬 값으로 수정한 뒤 실행합니다.
+
+```bash
+cd minilog-jpa
+cp .env.example .env
+# .env의 DB_PASSWORD를 로컬 비밀번호로 설정
+./gradlew bootRun
+```
+
+- `.env`는 Git에서 제외되며, `application.properties`는 환경 변수 또는 로컬 `.env` 파일에서 DB 설정을 읽습니다.
+- `minilog-jpa`의 초기 빌드·의존성 호환성 및 보안 설정 내역은 [docs/minilog-jpa-setup.md](docs/minilog-jpa-setup.md)를 참고하세요.
+
 ## 테스트 및 검증
 
 ```bash
@@ -59,6 +75,10 @@ cd todo-in-memory
 # 2단계: todo-mysql 검증 (Docker 실행 필요 — Testcontainers가 MySQL 8.0.32 컨테이너를 자동 기동)
 cd ../todo-mysql
 ./gradlew check
+
+# 3단계: minilog-jpa 스캐폴딩 검증 (포맷 및 컴파일)
+cd ../minilog-jpa
+./gradlew spotlessCheck compileJava compileTestJava
 ```
 
 - `todo-mysql`의 `TodoServiceTests`와 `TodoApplicationTests`는 Testcontainers와 테스트 전용 인증 프로퍼티를 사용하므로 로컬 MySQL이나 `.env` 파일 없이도 Docker 환경에서 독립적으로 검증할 수 있습니다.
@@ -72,7 +92,8 @@ cd ../todo-mysql
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/ci.yml
 ├── docs/
-│   └── REFACTORING_ROADMAP.md
+│   ├── REFACTORING_ROADMAP.md
+│   └── minilog-jpa-setup.md
 ├── todo-in-memory/
 │   ├── build.gradle
 │   ├── gradle/wrapper/
@@ -98,6 +119,23 @@ cd ../todo-mysql
 │       │   ├── service/
 │       │   └── util/
 │       └── test/java/com/asdf/todo/
+├── minilog-jpa/
+│   ├── .env.example
+│   ├── build.gradle
+│   ├── gradle/wrapper/
+│   └── src/
+│       ├── main/java/com/asdf/minilog/
+│       │   ├── config/
+│       │   ├── controller/
+│       │   ├── dto/
+│       │   ├── entity/
+│       │   ├── exception/
+│       │   ├── repository/
+│       │   ├── service/
+│       │   └── util/
+│       └── test/java/com/asdf/minilog/
+│           ├── controller/
+│           └── service/
 ├── CONTRIBUTING.md
 └── README.md
 ```
@@ -123,11 +161,11 @@ cd ../todo-mysql
 ```bash
 # 1. dev 브랜치에서 작업 후 검증·커밋·푸시
 git switch dev
-cd todo-mysql
-./gradlew check
+cd minilog-jpa
+./gradlew check # 스캐폴딩 단계에서는 ./gradlew spotlessCheck compileJava compileTestJava
 cd ..
 git add <changed-files>
-git commit -m "feat(todo-mysql): 변경 내용 요약"
+git commit -m "feat(minilog-jpa): 변경 내용 요약"
 git push origin dev
 
 # 2. GitHub에서 dev → main PR 생성 및 병합 후 로컬 main 동기화
@@ -138,7 +176,7 @@ git fetch origin main:main
 git branch -d feat/<branch-name>
 ```
 
-`dev`를 처음 원격에 푸시할 때는 `git push -u origin dev`로 upstream을 설정하고, 이후에는 `git push`를 사용합니다. 상세한 커밋 메시지 규칙, PR 체크리스트, `main` Ruleset 설정은 [CONTRIBUTING.md](CONTRIBUTING.md)를, 교재 대비 후속 리팩터링 및 보안 학습 백로그는 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를 참고하세요.
+`dev`를 처음 원격에 푸시할 때는 `git push -u origin dev`로 upstream을 설정하고, 이후에는 `git push`를 사용합니다. 상세한 커밋 메시지 규칙, PR 체크리스트, `main` Ruleset 설정은 [CONTRIBUTING.md](CONTRIBUTING.md)를, 교재 대비 후속 리팩터링 및 보안 학습 백로그는 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를, 3단계 초기 설정 및 개선 기록은 [docs/minilog-jpa-setup.md](docs/minilog-jpa-setup.md)를 참고하세요.
 
 ## 출처 및 참고 자료
 

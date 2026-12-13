@@ -27,10 +27,10 @@ docs: 실행 방법 설명
 - 개발 변경은 `dev`에 커밋하고 푸시하기 전에 테스트와 검증을 실행합니다. 관련 없는 변경은 한 커밋에 섞지 않습니다.
 - 릴리스 준비가 끝나면 `dev`에서 `main`으로 PR을 열어 검토 및 CI 통과 후 병합합니다. `main`에는 직접 커밋하거나 푸시하지 않습니다.
 - PR 템플릿의 변경 요약, 테스트 결과, 체크리스트를 작성합니다.
-- 동작 변경에는 테스트를 추가하거나 수정하고, 병합 전에 아래 검증을 통과시킵니다.
+- 동작 변경에는 테스트를 추가하거나 수정하고, 병합 전에 변경한 모듈의 검증을 통과시킵니다.
 
 ```bash
-cd todo-in-memory
+cd <module-dir> # 예: todo-in-memory, todo-mysql, minilog-jpa, minilog-jpa-with-auth
 ./gradlew check
 ```
 

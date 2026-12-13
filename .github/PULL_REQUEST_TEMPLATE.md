@@ -8,7 +8,7 @@
 
 ## 검증
 
-- [ ] `cd todo-in-memory && ./gradlew check` 통과
+- [ ] 변경한 모듈의 `./gradlew check` 통과 (`todo-in-memory`, `todo-mysql`, `minilog-jpa` 등은 CI에서도 자동 검증)
 - [ ] 필요한 테스트를 추가하거나 수정함
 
 ## 확인 사항

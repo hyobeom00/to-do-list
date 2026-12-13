@@ -46,3 +46,7 @@ cd todo-in-memory
 - 브랜치 삭제와 force push가 제한됩니다.
 
 이 Ruleset은 `main`을 보호하며, 현재 `dev`는 직접 커밋·푸시하는 개발 브랜치로 사용합니다. Ruleset 자체는 GitHub 저장소 설정에서 관리되며 이 문서만으로 설정이 변경되지는 않습니다.
+
+## 참고 문서
+
+- 팀 협업 시 자주 사용하는 Git 명령어와 충돌(Conflict)·복구 절차는 [docs/git-workflow.md](docs/git-workflow.md)를 참고하세요.

@@ -11,7 +11,7 @@
 | 1 | `todo-in-memory` | REST CRUD, Swagger(OpenAPI), `@WebMvcTest` / 단위 테스트 | 완료 |
 | 2 | `todo-mysql` | Spring Data JPA, MySQL, DTO/Mapper, `@Transactional`, Testcontainers | 완료 (보안·테스트 선행 보강) |
 | 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 완료 (시크릿 분리·테스트 보강) |
-| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`USER`/`ADMIN`), 인증 필터 | 예정 |
+| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`USER`/`ADMIN`), 인증 필터 | 진행 중 (시크릿 분리·`jjwt 0.12.6` 적용) |
 | 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 예정 |
 | 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), `Dockerfile` 컨테이너화 | 예정 |
 
@@ -52,8 +52,12 @@
 
 - [ ] **시크릿·인프라 주소 하드코딩 금지** (`minilog-jpa-with-auth`, `minilog-graphql-with-docker`)
   - 교재 `application.properties`의 `jwt.secret` 평문 키와 `dev_password`, `application-prod.properties`의 AWS RDS 호스트 하드코딩 제거 → `.env` / 환경변수 주입 + 충분한 길이의 무작위 시크릿 키 사용
+  - **시크릿 관리 진행 방침 (`minilog-jpa-with-auth` 적용 완료)**:
+    - **로컬 개발**: `.env`(Git 제외) + `.env.example`(공개 템플릿) + `spring.config.import=optional:file:.env[.properties]` (`${DB_PASSWORD}`, `${JWT_SECRET}`)
+    - **배포·운영**: 코드 수정 없이 **GitHub Actions Secrets / OS 환경 변수 주입** 또는 **AWS SSM Parameter Store (Standard, 무료)** 로 전환 (엔터프라이즈 환경에서는 AWS Secrets Manager, Azure Key Vault, HSM 등과 연동 가능한 구조 유지)
 - [ ] **JWT 라이브러리(`jjwt`) 최신화 및 토큰 전략 보완** (`minilog-jpa-with-auth`)
-  - 교재의 `jjwt 0.11.5` deprecated API(`Jwts.parserBuilder()`, `SignatureAlgorithm`, `SecretKeySpec`) → `jjwt 0.12.x` API(`Jwts.parser().verifyWith(...)`, `Keys.hmacShaKeyFor(...)`)로 전환
+  - `minilog-jpa-with-auth/build.gradle`에 `spring-boot-starter-security` 및 `jjwt 0.12.6`(`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) 선행 적용 완료
+  - 교재의 `jjwt 0.11.5` deprecated API(`Jwts.parserBuilder()`, `SignatureAlgorithm`, `SecretKeySpec`) 대신 `jjwt 0.12.x` API(`Jwts.parser().verifyWith(...)`, `Keys.hmacShaKeyFor(...)`)로 구현
   - Access Token 단독 발급의 한계 이해 및 Refresh Token / 만료·폐기 전략 학습
 - [ ] **인가(Authorization) 및 권한 상승 점검** (`minilog-jpa-with-auth`)
   - `POST /api/v2/user`, `GET /api/v2/user/{userId}` 무인증 구간에서 불필요한 사용자 정보 노출이나 요청 DTO를 통한 권한 조작 가능성 차단

@@ -1,6 +1,6 @@
 # Spring Boot API 학습 프로젝트 (Todo · Minilog)
 
-Spring Boot와 Java로 REST API를 구현하며 저장 방식의 발전 과정, 다중 엔티티 설계, 실무형 Git 운영 흐름을 함께 학습하는 프로젝트입니다. `todo-in-memory`는 메모리 기반 구현이고, `todo-mysql`은 JPA·MySQL 영속성과 보안·통합 테스트까지 확장한 단계이며, `minilog-jpa`는 다중 엔티티 기반의 Minilog API 서버로 확장하는 단계입니다.
+Spring Boot와 Java로 REST API를 구현하며 저장 방식의 발전 과정, 다중 엔티티 설계, 인증·인가(Spring Security · JWT), 실무형 Git 운영 흐름을 함께 학습하는 프로젝트입니다. `todo-in-memory`는 메모리 기반 구현이고, `todo-mysql`은 JPA·MySQL 영속성과 보안·통합 테스트까지 확장한 단계이며, `minilog-jpa`는 다중 엔티티 기반의 Minilog API 서버, `minilog-jpa-with-auth`는 Spring Security와 JWT 인증·인가로 확장하는 단계입니다.
 
 ## 구현 단계 및 현재 진행 과정
 
@@ -8,18 +8,20 @@ Spring Boot와 Java로 REST API를 구현하며 저장 방식의 발전 과정, 
 |---|---|---|---|---|---|
 | 1단계 | `todo-in-memory` | `/api/todos/v1` | `HashMap` 인메모리 저장소, 단일 `Todo` 모델 | `@WebMvcTest` + 인메모리 단위 테스트 | 완료 |
 | 2단계 | `todo-mysql` | `/api/todos/v2` | Spring Data JPA + MySQL 8, `Entity`/`DTO`/`Mapper` 분리, `@Transactional` | Spring Security(HTTP Basic, `ROLE_USER`), 인증·CSRF MockMvc 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 | 완료 |
-| 3단계 | `minilog-jpa` | `/api/v1` (예정) | Spring Data JPA + MySQL 8, 다중 엔티티(`User`/`Article`/`Follower`), 피드 조회, `GlobalExceptionHandler` | `.env` 시크릿 분리, Testcontainers(`1.21.4` BOM 통일), 컨트롤러·서비스 테스트 스켈레톤 | 진행 중 (스캐폴딩 완료) |
+| 3단계 | `minilog-jpa` | `/api/v1/{user,article,follow,feed}` | Spring Data JPA + MySQL 8, 다중 엔티티(`User`/`Article`/`Follow`), JPA Auditing, JPQL 피드 조회, `GlobalExceptionHandler` | `.env` 시크릿 분리, `@WebMvcTest`·Mockito 단위 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 (54개) | 완료 |
+| 4단계 | `minilog-jpa-with-auth` | `/api/v1/...` (v2 인증 확장 예정) | `minilog-jpa` 기반 확장, Spring Security + JWT(`jjwt 0.12.6`) | `.env`(`DB_PASSWORD`, `JWT_SECRET`) 분리, 보안·JWT 구현 진행 중 | 진행 중 |
 
 - `todo-in-memory`: 해시 테이블과 리스트를 사용하는 인메모리 저장소입니다. 서버를 재시작하면 데이터가 유실됩니다.
 - `todo-mysql`: 인메모리 초안에서 출발해 JPA 엔티티(`Todo`), `TodoRepository`, 요청/응답 DTO(`TodoRequestDto`, `TodoResponseDto`), `EntityDtoMapper`, HTTP Basic 인증(`SecurityConfig`, `TodoAuthProperties`), Testcontainers 기반 통합 테스트로 발전시킨 단계입니다. `todo-in-memory`와 나란히 두어 저장 방식의 차이를 비교합니다.
-- `minilog-jpa`: 사용자(`User`), 게시글(`Article`), 팔로우(`Follower`)와 피드(`FeedController`), 전역 예외 처리(`GlobalExceptionHandler`)로 확장하는 3단계 모듈입니다. 현재 프로젝트 스캐폴딩, 호환성·보안 의존성 정리, `.env` 시크릿 분리가 완료된 상태입니다.
+- `minilog-jpa`: 사용자(`User`), 게시글(`Article`), 팔로우(`Follow`)와 피드(`FeedController`), 전역 예외 처리(`GlobalExceptionHandler`), JPA Auditing(`@EnableJpaAuditing`)으로 확장한 3단계 모듈입니다. `.env` 시크릿 분리, Testcontainers(`1.21.4` BOM 통일), 컨트롤러·서비스·통합 테스트 54개까지 구현 및 검증을 완료했습니다.
+- `minilog-jpa-with-auth`: `minilog-jpa`를 기반으로 Spring Security와 JWT(`jjwt 0.12.6`) 인증·인가를 추가하는 4단계 모듈입니다. 현재 스캐폴딩, `.env`(`JWT_SECRET`) 시크릿 분리 및 초기 의존성 구성을 마쳤으며 보안·인증 구현을 진행 중입니다.
 
 ## 기술 스택
 
 - Java 21
 - Spring Boot 3.3.1
 - Spring Data JPA / MySQL 8 (`mysql-connector-j`)
-- Spring Security (HTTP Basic, BCrypt — `todo-mysql`)
+- Spring Security (HTTP Basic, BCrypt — `todo-mysql` / JWT `jjwt 0.12.6` — `minilog-jpa-with-auth`)
 - Gradle Wrapper 8.8 / Spotless (Google Java Format)
 - Springdoc OpenAPI (Swagger UI)
 - JUnit 5 / Testcontainers (`mysql:8.0.32`)
@@ -51,7 +53,7 @@ cp .env.example .env
 - API 기본 경로는 `/api/todos/v2`이며, 모든 요청은 `.env`에 설정한 계정으로 HTTP Basic 인증(`ROLE_USER`)이 필요합니다.
 - `.env`는 Git에서 제외됩니다. `application.properties`는 환경 변수 또는 로컬 `.env` 파일에서 DB와 인증 설정을 읽습니다. `.env.example`에는 실제 비밀번호를 넣지 마세요.
 
-### 3) `minilog-jpa` (진행 중)
+### 3) `minilog-jpa`
 
 MySQL 서버(`localhost:3307`)와 `minilog_db` 데이터베이스가 준비되어 있어야 합니다. `minilog-jpa` 디렉터리에서 예시 환경 파일을 복사하고 DB 비밀번호를 로컬 값으로 수정한 뒤 실행합니다.
 
@@ -62,8 +64,23 @@ cp .env.example .env
 ./gradlew bootRun
 ```
 
+- API 문서는 `http://localhost:8080/swagger-ui/index.html`에서 확인할 수 있으며, `/api/v1/user`, `/api/v1/article`, `/api/v1/follow`, `/api/v1/feed` 엔드포인트를 제공합니다.
 - `.env`는 Git에서 제외되며, `application.properties`는 환경 변수 또는 로컬 `.env` 파일에서 DB 설정을 읽습니다.
 - `minilog-jpa`의 초기 빌드·의존성 호환성 및 보안 설정 내역은 [docs/minilog-jpa-setup.md](docs/minilog-jpa-setup.md)를 참고하세요.
+
+### 4) `minilog-jpa-with-auth` (진행 중)
+
+`minilog-jpa`와 동일한 MySQL 서버(`localhost:3307`, `minilog_db`)를 사용하며, JWT 서명용 비밀키(`JWT_SECRET`) 설정이 추가로 필요합니다.
+
+```bash
+cd minilog-jpa-with-auth
+cp .env.example .env
+# .env의 DB_PASSWORD와 JWT_SECRET을 로컬 값으로 설정
+./gradlew bootRun
+```
+
+- 로컬 개발에서는 `.env` 파일을 사용하고, 운영·배포 환경에서는 코드 수정 없이 OS 환경 변수(GitHub Actions Secrets, AWS SSM Parameter Store 등) 또는 시크릿 매니저로 주입하는 구조를 따릅니다.
+- 상세한 보안·JWT 구현 방침은 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를 참고하세요.
 
 ## 테스트 및 검증
 
@@ -76,12 +93,12 @@ cd todo-in-memory
 cd ../todo-mysql
 ./gradlew check
 
-# 3단계: minilog-jpa 스캐폴딩 검증 (포맷 및 컴파일)
+# 3단계: minilog-jpa 검증 (Docker 실행 필요 — Testcontainers MySQL 8.0.32 자동 기동, 54개 테스트)
 cd ../minilog-jpa
-./gradlew spotlessCheck compileJava compileTestJava
+./gradlew check
 ```
 
-- `todo-mysql`의 `TodoServiceTests`와 `TodoApplicationTests`는 Testcontainers와 테스트 전용 인증 프로퍼티를 사용하므로 로컬 MySQL이나 `.env` 파일 없이도 Docker 환경에서 독립적으로 검증할 수 있습니다.
+- `todo-mysql`과 `minilog-jpa`의 통합 테스트는 Testcontainers를 사용하므로 로컬 MySQL이나 `.env` 파일 없이도 Docker 환경에서 독립적으로 검증할 수 있습니다.
 - GitHub Actions는 Java 21 환경에서 `todo-in-memory`의 `./gradlew check`를 실행합니다.
 
 ## 프로젝트 구조
@@ -136,6 +153,23 @@ cd ../minilog-jpa
 │       └── test/java/com/asdf/minilog/
 │           ├── controller/
 │           └── service/
+├── minilog-jpa-with-auth/
+│   ├── .env.example
+│   ├── build.gradle
+│   ├── gradle/wrapper/
+│   └── src/
+│       ├── main/java/com/asdf/minilog/
+│       │   ├── config/
+│       │   ├── controller/
+│       │   ├── dto/
+│       │   ├── entity/
+│       │   ├── exception/
+│       │   ├── repository/
+│       │   ├── service/
+│       │   └── util/
+│       └── test/java/com/asdf/minilog/
+│           ├── controller/
+│           └── service/
 ├── CONTRIBUTING.md
 └── README.md
 ```
@@ -162,7 +196,7 @@ cd ../minilog-jpa
 # 1. dev 브랜치에서 작업 후 검증·커밋·푸시
 git switch dev
 cd minilog-jpa
-./gradlew check # 스캐폴딩 단계에서는 ./gradlew spotlessCheck compileJava compileTestJava
+./gradlew check
 cd ..
 git add <changed-files>
 git commit -m "feat(minilog-jpa): 변경 내용 요약"

@@ -99,7 +99,7 @@ cd ../minilog-jpa
 ```
 
 - `todo-mysql`과 `minilog-jpa`의 통합 테스트는 Testcontainers를 사용하므로 로컬 MySQL이나 `.env` 파일 없이도 Docker 환경에서 독립적으로 검증할 수 있습니다.
-- GitHub Actions는 Java 21 환경에서 `todo-in-memory`의 `./gradlew check`를 실행합니다.
+- GitHub Actions는 Java 21 환경에서 완료된 모듈(`todo-in-memory`, `todo-mysql`, `minilog-jpa`)의 `./gradlew check --no-daemon`을 병렬로 실행합니다.
 
 ## 프로젝트 구조
 

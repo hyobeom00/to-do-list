@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 1 | `todo-in-memory` | REST CRUD, Swagger(OpenAPI), `@WebMvcTest` / 단위 테스트 | 완료 |
 | 2 | `todo-mysql` | Spring Data JPA, MySQL, DTO/Mapper, `@Transactional`, Testcontainers | 완료 (보안·테스트 선행 보강) |
-| 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 예정 |
+| 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 완료 (시크릿 분리·테스트 보강) |
 | 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`USER`/`ADMIN`), 인증 필터 | 예정 |
 | 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 예정 |
 | 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), `Dockerfile` 컨테이너화 | 예정 |

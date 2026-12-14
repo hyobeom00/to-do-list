@@ -11,7 +11,7 @@
 | 1 | `todo-in-memory` | REST CRUD, Swagger(OpenAPI), `@WebMvcTest` / 단위 테스트 | 완료 |
 | 2 | `todo-mysql` | Spring Data JPA, MySQL, DTO/Mapper, `@Transactional`, Testcontainers | 완료 (보안·테스트 선행 보강) |
 | 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 완료 (시크릿 분리·테스트 보강) |
-| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`USER`/`ADMIN`), 인증 필터 | 진행 중 (시크릿 분리·`jjwt 0.12.6` 적용) |
+| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`USER`/`ADMIN`), 인증 필터 | 1차 구현 완료 (시크릿 분리·`jjwt 0.12.6`·테스트 61개 통과) |
 | 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 예정 |
 | 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), `Dockerfile` 컨테이너화 | 예정 |
 
@@ -50,17 +50,23 @@
 
 교재 후반부 예제 코드(`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`, `minilog-graphql-with-docker`)를 학습할 때 **그대로 복사하지 않고 반드시 개선해야 할 항목**입니다.
 
-- [ ] **시크릿·인프라 주소 하드코딩 금지** (`minilog-jpa-with-auth`, `minilog-graphql-with-docker`)
+- [x] **시크릿·인프라 주소 하드코딩 금지** (`minilog-jpa-with-auth` 완료 / `minilog-graphql-with-docker` 예정)
   - 교재 `application.properties`의 `jwt.secret` 평문 키와 `dev_password`, `application-prod.properties`의 AWS RDS 호스트 하드코딩 제거 → `.env` / 환경변수 주입 + 충분한 길이의 무작위 시크릿 키 사용
   - **시크릿 관리 진행 방침 (`minilog-jpa-with-auth` 적용 완료)**:
     - **로컬 개발**: `.env`(Git 제외) + `.env.example`(공개 템플릿) + `spring.config.import=optional:file:.env[.properties]` (`${DB_PASSWORD}`, `${JWT_SECRET}`)
     - **배포·운영**: 코드 수정 없이 **GitHub Actions Secrets / OS 환경 변수 주입** 또는 **AWS SSM Parameter Store (Standard, 무료)** 로 전환 (엔터프라이즈 환경에서는 AWS Secrets Manager, Azure Key Vault, HSM 등과 연동 가능한 구조 유지)
 - [ ] **JWT 라이브러리(`jjwt`) 최신화 및 토큰 전략 보완** (`minilog-jpa-with-auth`)
-  - `minilog-jpa-with-auth/build.gradle`에 `spring-boot-starter-security` 및 `jjwt 0.12.6`(`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) 선행 적용 완료
-  - 교재의 `jjwt 0.11.5` deprecated API(`Jwts.parserBuilder()`, `SignatureAlgorithm`, `SecretKeySpec`) 대신 `jjwt 0.12.x` API(`Jwts.parser().verifyWith(...)`, `Keys.hmacShaKeyFor(...)`)로 구현
-  - Access Token 단독 발급의 한계 이해 및 Refresh Token / 만료·폐기 전략 학습
-- [ ] **인가(Authorization) 및 권한 상승 점검** (`minilog-jpa-with-auth`)
-  - `POST /api/v2/user`, `GET /api/v2/user/{userId}` 무인증 구간에서 불필요한 사용자 정보 노출이나 요청 DTO를 통한 권한 조작 가능성 차단
+  - [x] `minilog-jpa-with-auth/build.gradle`에 `spring-boot-starter-security` 및 `jjwt 0.12.6`(`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) 적용 및 [`JwtUtil`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/security/JwtUtil.java)을 `0.12.6` API(`Jwts.parser().verifyWith(...)`, `Keys.hmacShaKeyFor(...)`, `Jwts.SIG.HS256`)로 구현 완료
+  - [ ] Access Token 단독 발급(5시간 유효, 즉시 폐기 불가)의 한계 보완: Refresh Token 도입 및 로그아웃·탈취 시 토큰 폐기/블랙리스트 전략 적용
+  - [ ] [`JwtRequestFilter`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/security/JwtRequestFilter.java) 예외 처리 보강: 현재 `IllegalArgumentException`, `ExpiredJwtException`만 처리 중 → `SignatureException`, `MalformedJwtException`, `UnsupportedJwtException` 등 위변조 토큰 예외 명시 처리 및 생성자 주입(`private final`) 전환
+- [ ] **인가(Authorization)·권한 상승·보안 리팩터링 백로그** (`minilog-jpa-with-auth`)
+  - [x] `GET /api/v2/user/{userId}` 무인증 허용 제거(인증 필수 유지), `POST /api/v2/user`만 `permitAll()` 적용 및 [`GlobalExceptionHandler`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/exception/GlobalExceptionHandler.java)에 `NotAuthorizedException` → `403 Forbidden` 매핑 추가
+  - [ ] **`admin` 하드코딩 권한 부여 제거 (보안 취약점)**: [`UserService.createUser()`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/service/UserService.java)에서 `username.equals("admin")`이면 `ROLE_ADMIN`을 자동 부여하는 교재 단순화 코드를 제거하고, 초기 시드/관리자 전용 승인 흐름으로 분리
+  - [ ] **엔티티 내 `static PasswordEncoder` 제거**: [`User`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/entity/User.java)가 `new BCryptPasswordEncoder()`를 직접 보유하는 구조를 제거하고, [`SecurityConfig`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/config/SecurityConfig.java)의 `PasswordEncoder` 빈을 [`UserService`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/service/UserService.java)에서 주입받아 인코딩하도록 단일화
+  - [ ] **IDOR / 과도한 조회 권한 점검**: `GET /api/v2/user`(전체 사용자 목록)의 관리자 제한 여부 및 `GET /api/v2/feed?followerId=...`(타인 피드 조회 가능)를 `@AuthenticationPrincipal` 기반 본인 피드 조회로 전환 검토
+  - [ ] **입력값 검증(`@Valid`) 및 에러/로깅 정리**: 요청 DTO(`UserRequestDto`, `AuthenticationRequestDto`, `ArticleRequestDto`, `FollowRequestDto`)에 Jakarta Bean Validation 적용, [`AuthenticationController`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/controller/AuthenticationController.java)의 로그 오타(`Authentication faild`) 수정 및 `Exception` 포괄 처리 개선
+  - [ ] **Swagger UI 운영 노출 차단**: [`SecurityConfig`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/config/SecurityConfig.java)의 `/swagger-ui/**`, `/v3/api-docs/**` `permitAll()`을 `dev`/`prod` 프로파일로 분리
+  - [ ] **보안 단위 테스트 및 CI 확장**: `AuthenticationControllerTests`, `JwtUtilTests`, `JwtRequestFilterTests` 추가 및 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)에 `minilog-jpa-with-auth`의 `./gradlew check --no-daemon` 작업 추가
 - [ ] **프로덕션 노출 설정 분리** (`minilog-graphql`, `minilog-graphql-with-docker`)
   - `spring.graphql.graphiql.enabled=true`, `spring.jpa.hibernate.ddl-auto=update`, `spring.jpa.show-sql=true`가 `prod` 프로파일에 그대로 켜지지 않도록 `dev`/`prod` 분리
 - [ ] **GraphQL 의존성 충돌 제거** (`minilog-graphql`)

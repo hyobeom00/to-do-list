@@ -8,9 +8,13 @@ import static org.mockito.Mockito.verify;
 
 import com.asdf.minilog.dto.UserRequestDto;
 import com.asdf.minilog.dto.UserResponseDto;
+import com.asdf.minilog.entity.Role;
 import com.asdf.minilog.entity.User;
+import com.asdf.minilog.exception.NotAuthorizedException;
 import com.asdf.minilog.exception.UserNotFoundException;
 import com.asdf.minilog.repository.UserRepository;
+import com.asdf.minilog.security.MinilogGrantedAuthority;
+import com.asdf.minilog.security.MinilogUserDetails;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -18,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 // 스프링 컨텍스트 없이 Mockito로 UserService의 순수 비즈니스 로직만 빠르게 검증하는 단위 테스트
 @ExtendWith(MockitoExtension.class)
@@ -91,30 +96,52 @@ class UserServiceTests {
                 .hasMessageContaining("이미 존재하는 사용자 이름");
     }
 
-    // 존재하는 사용자의 이름/비밀번호 수정 후 갱신된 DTO 반환 검증
+    // 본인 계정으로 이름/비밀번호 수정 시 BCrypt 인코딩되어 저장되고 갱신된 DTO 반환 검증
+    // (v2 인증 도입: updateUser(MinilogUserDetails, Long, UserRequestDto) 시그니처 및 BCrypt 검증 반영)
     @Test
     void testUpdateUserSuccess() {
         User existing = User.builder().id(1L).username("alice").password("pw1").build();
+        MinilogUserDetails userDetails =
+                new MinilogUserDetails(
+                        1L, "alice", "pw1", List.of(new MinilogGrantedAuthority(Role.ROLE_AUTHOR)));
         UserRequestDto request =
                 UserRequestDto.builder().username("alice-new").password("pw2").build();
         given(userRepository.findById(1L)).willReturn(Optional.of(existing));
         given(userRepository.save(existing)).willReturn(existing);
 
-        UserResponseDto result = userService.updateUser(1L, request);
+        UserResponseDto result = userService.updateUser(userDetails, 1L, request);
 
         assertThat(result.getId()).isEqualTo(1L);
         assertThat(result.getUsername()).isEqualTo("alice-new");
-        assertThat(existing.getPassword()).isEqualTo("pw2");
+        // User.setPassword()에서 BCrypt로 해싱되므로 평문 비교 대신 matches()로 검증
+        assertThat(existing.getPassword()).isNotEqualTo("pw2");
+        assertThat(new BCryptPasswordEncoder().matches("pw2", existing.getPassword())).isTrue();
     }
 
-    // 수정 대상 사용자가 없을 때 UserNotFoundException 발생 검증
+    // 일반 사용자가 다른 사용자의 정보를 수정하려 할 때 NotAuthorizedException 발생 검증
+    @Test
+    void testUpdateUserNotAuthorizedThrowsException() {
+        MinilogUserDetails otherUser =
+                new MinilogUserDetails(
+                        2L, "bob", "pw2", List.of(new MinilogGrantedAuthority(Role.ROLE_AUTHOR)));
+        UserRequestDto request =
+                UserRequestDto.builder().username("hacked").password("pw3").build();
+
+        assertThatThrownBy(() -> userService.updateUser(otherUser, 1L, request))
+                .isInstanceOf(NotAuthorizedException.class);
+    }
+
+    // ADMIN 권한으로 존재하지 않는 사용자 수정 시 UserNotFoundException 발생 검증
     @Test
     void testUpdateUserNotFoundThrowsException() {
+        MinilogUserDetails adminDetails =
+                new MinilogUserDetails(
+                        1L, "admin", "pw1", List.of(new MinilogGrantedAuthority(Role.ROLE_ADMIN)));
         UserRequestDto request =
                 UserRequestDto.builder().username("alice-new").password("pw2").build();
         given(userRepository.findById(99L)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.updateUser(99L, request))
+        assertThatThrownBy(() -> userService.updateUser(adminDetails, 99L, request))
                 .isInstanceOf(UserNotFoundException.class);
     }
 

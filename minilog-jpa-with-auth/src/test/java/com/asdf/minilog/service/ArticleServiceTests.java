@@ -10,6 +10,7 @@ import com.asdf.minilog.dto.ArticleResponseDto;
 import com.asdf.minilog.entity.Article;
 import com.asdf.minilog.entity.User;
 import com.asdf.minilog.exception.ArticleNotFoundException;
+import com.asdf.minilog.exception.NotAuthorizedException;
 import com.asdf.minilog.exception.UserNotFoundException;
 import com.asdf.minilog.repository.ArticleRepository;
 import com.asdf.minilog.repository.UserRepository;
@@ -66,7 +67,8 @@ class ArticleServiceTests {
                 .isInstanceOf(UserNotFoundException.class);
     }
 
-    // 존재하는 게시글의 본문을 수정하면 변경된 내용이 반영된 DTO 반환 검증
+    // 작성자 본인이 존재하는 게시글의 본문을 수정하면 변경된 내용이 반영된 DTO 반환 검증
+    // (v2 인증 도입: updateArticle(authorId, articleId, content) 시그니처 반영)
     @Test
     void testUpdateArticleSuccess() {
         User author = User.builder().id(1L).username("alice").password("pw").build();
@@ -74,10 +76,21 @@ class ArticleServiceTests {
         given(articleRepository.findById(10L)).willReturn(Optional.of(existing));
         given(articleRepository.save(existing)).willReturn(existing);
 
-        ArticleResponseDto result = articleService.updateArticle(10L, "수정 글");
+        ArticleResponseDto result = articleService.updateArticle(1L, 10L, "수정 글");
 
         assertThat(result.getArticleId()).isEqualTo(10L);
         assertThat(result.getContent()).isEqualTo("수정 글");
+    }
+
+    // 작성자가 아닌 사용자가 게시글 수정을 시도하면 NotAuthorizedException 발생 검증
+    @Test
+    void testUpdateArticleNotAuthorizedThrowsException() {
+        User author = User.builder().id(1L).username("alice").password("pw").build();
+        Article existing = sampleArticle(10L, "기존 글", author);
+        given(articleRepository.findById(10L)).willReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> articleService.updateArticle(2L, 10L, "무단 수정"))
+                .isInstanceOf(NotAuthorizedException.class);
     }
 
     // 존재하지 않는 게시글 수정 시 ArticleNotFoundException 발생 검증
@@ -85,20 +98,32 @@ class ArticleServiceTests {
     void testUpdateArticleNotFoundThrowsException() {
         given(articleRepository.findById(999L)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> articleService.updateArticle(999L, "수정 글"))
+        assertThatThrownBy(() -> articleService.updateArticle(1L, 999L, "수정 글"))
                 .isInstanceOf(ArticleNotFoundException.class);
     }
 
-    // 존재하는 게시글 삭제 시 articleRepository.deleteById 호출 검증
+    // 작성자 본인이 존재하는 게시글 삭제 시 articleRepository.deleteById 호출 검증
+    // (v2 인증 도입: deleteArticle(authorId, articleId) 시그니처 반영)
     @Test
     void testDeleteArticleSuccess() {
         User author = User.builder().id(1L).username("alice").password("pw").build();
         Article existing = sampleArticle(10L, "삭제할 글", author);
         given(articleRepository.findById(10L)).willReturn(Optional.of(existing));
 
-        articleService.deleteArticle(10L);
+        articleService.deleteArticle(1L, 10L);
 
         verify(articleRepository).deleteById(10L);
+    }
+
+    // 작성자가 아닌 사용자가 게시글 삭제를 시도하면 NotAuthorizedException 발생 검증
+    @Test
+    void testDeleteArticleNotAuthorizedThrowsException() {
+        User author = User.builder().id(1L).username("alice").password("pw").build();
+        Article existing = sampleArticle(10L, "삭제할 글", author);
+        given(articleRepository.findById(10L)).willReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> articleService.deleteArticle(2L, 10L))
+                .isInstanceOf(NotAuthorizedException.class);
     }
 
     // 존재하지 않는 게시글 삭제 시 ArticleNotFoundException 발생 검증
@@ -106,7 +131,7 @@ class ArticleServiceTests {
     void testDeleteArticleNotFoundThrowsException() {
         given(articleRepository.findById(999L)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> articleService.deleteArticle(999L))
+        assertThatThrownBy(() -> articleService.deleteArticle(1L, 999L))
                 .isInstanceOf(ArticleNotFoundException.class);
     }
 

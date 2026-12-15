@@ -14,7 +14,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Entity
-@Table(name = "users")
+@Table(
+        name = "users",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"provider", "provider_id"}))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -32,6 +34,16 @@ public class User {
 
     @Column(nullable = false)
     private String password;
+
+    // OAuth2 소셜 로그인 제공자 식별 정보 (일반 회원가입 사용자는 null)
+    @Column(name = "provider", length = 20)
+    private String provider;
+
+    @Column(name = "provider_id", length = 100)
+    private String providerId;
+
+    @Column(name = "email")
+    private String email;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -67,6 +79,9 @@ public class User {
         private Long id;
         private String username;
         private String password;
+        private String provider;
+        private String providerId;
+        private String email;
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
         private List<Article> articles;
@@ -85,6 +100,21 @@ public class User {
 
         public UserBuilder password(String password) {
             this.password = passwordEncoder.encode(password);
+            return this;
+        }
+
+        public UserBuilder provider(String provider) {
+            this.provider = provider;
+            return this;
+        }
+
+        public UserBuilder providerId(String providerId) {
+            this.providerId = providerId;
+            return this;
+        }
+
+        public UserBuilder email(String email) {
+            this.email = email;
             return this;
         }
 
@@ -113,6 +143,9 @@ public class User {
             user.id = this.id;
             user.username = this.username;
             user.password = this.password;
+            user.provider = this.provider;
+            user.providerId = this.providerId;
+            user.email = this.email;
             user.createdAt = this.createdAt;
             user.updatedAt = this.updatedAt;
             user.articles = this.articles;

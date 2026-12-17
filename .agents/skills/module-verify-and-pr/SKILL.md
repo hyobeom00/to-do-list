@@ -19,12 +19,12 @@ Run this workflow before committing changes or creating a `dev -> main` Pull Req
    - Verify `.env.example` is updated whenever a new environment variable placeholder is added to `application.properties`.
 
 2. **Run Gradle verification for the modified module**
-   - Identify which module changed (`todo-in-memory`, `todo-mysql`, `minilog-jpa`, or `minilog-jpa-with-auth`).
+   - Identify which module changed (`todo-in-memory`, `todo-mysql`, `minilog-jpa`, `minilog-jpa-with-auth`, or `minilog-graphql`).
    - Run full verification (Spotless formatting + tests):
      ```bash
      cd <module-dir> && ./gradlew check --no-daemon
      ```
-   - For `todo-mysql`, `minilog-jpa`, and `minilog-jpa-with-auth`, ensure Docker is running for Testcontainers (`mysql:8.0.32`). If the module is mid-setup without `SecurityConfig` yet, run `./gradlew compileJava compileTestJava --no-daemon` and report the limitation clearly.
+   - For `todo-mysql`, `minilog-jpa`, `minilog-jpa-with-auth`, and `minilog-graphql`, ensure Docker is running for Testcontainers (`mysql:8.0.32`). If the module is mid-setup without `SecurityConfig` yet, run `./gradlew compileJava compileTestJava --no-daemon` and report the limitation clearly.
 
 3. **Check commit & branch hygiene**
    - Confirm the active branch is `dev` (never commit directly to `main`).

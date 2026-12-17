@@ -11,8 +11,8 @@
 | 1 | `todo-in-memory` | REST CRUD, Swagger(OpenAPI), `@WebMvcTest` / 단위 테스트 | 완료 |
 | 2 | `todo-mysql` | Spring Data JPA, MySQL, DTO/Mapper, `@Transactional`, Testcontainers | 완료 (보안·테스트 선행 보강) |
 | 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 완료 (시크릿 분리·테스트 보강) |
-| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`USER`/`ADMIN`), 인증 필터 | 1차 구현 완료 (시크릿 분리·`jjwt 0.12.6`·테스트 61개 통과) |
-| 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 예정 |
+| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`ADMIN`/`AUTHOR`), OAuth2(Google·Kakao·Naver) | 완료 (시크릿 분리·`jjwt 0.12.6`·OAuth2·테스트 68개 통과) |
+| 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 완료 (레거시 의존성 제거·`deleteUser` ADMIN 인가·테스트 82개 통과) |
 | 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), `Dockerfile` 컨테이너화 | 예정 |
 
 ## 2. 교재 대비 선행 개선 완료 항목 (`todo-mysql`)
@@ -44,7 +44,7 @@
 
 ### 3-4. REST API 보안 및 CI/CD 보강
 - [ ] **Stateless REST 보안 정책 점검**: [`SecurityConfig`](../todo-mysql/src/main/java/com/asdf/todo/config/SecurityConfig.java)의 세션 생성 정책(`SessionCreationPolicy.STATELESS`), CSRF 정책, Swagger UI(`/swagger-ui/**`, `/v3/api-docs/**`) 환경별 노출 정책(`dev`/`prod` 분리) 설계
-- [ ] **GitHub Actions CI 확장**: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)에 `todo-mysql`의 `./gradlew check --no-daemon` 작업 추가 (Testcontainers + Docker 기반 자동 통합 테스트)
+- [x] **GitHub Actions CI 확장**: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)에 `todo-mysql`의 `./gradlew check --no-daemon` 작업 추가 (Testcontainers + Docker 기반 자동 통합 테스트)
 
 ## 4. 향후 `minilog-*` 단계별 주의·보안 체크포인트
 
@@ -66,10 +66,16 @@
   - [ ] **IDOR / 과도한 조회 권한 점검**: `GET /api/v2/user`(전체 사용자 목록)의 관리자 제한 여부 및 `GET /api/v2/feed?followerId=...`(타인 피드 조회 가능)를 `@AuthenticationPrincipal` 기반 본인 피드 조회로 전환 검토
   - [ ] **입력값 검증(`@Valid`) 및 에러/로깅 정리**: 요청 DTO(`UserRequestDto`, `AuthenticationRequestDto`, `ArticleRequestDto`, `FollowRequestDto`)에 Jakarta Bean Validation 적용, [`AuthenticationController`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/controller/AuthenticationController.java)의 로그 오타(`Authentication faild`) 수정 및 `Exception` 포괄 처리 개선
   - [ ] **Swagger UI 운영 노출 차단**: [`SecurityConfig`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/config/SecurityConfig.java)의 `/swagger-ui/**`, `/v3/api-docs/**` `permitAll()`을 `dev`/`prod` 프로파일로 분리
-  - [ ] **보안 단위 테스트 및 CI 확장**: `AuthenticationControllerTests`, `JwtUtilTests`, `JwtRequestFilterTests` 추가 및 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)에 `minilog-jpa-with-auth`의 `./gradlew check --no-daemon` 작업 추가
+  - [ ] **보안 단위 테스트 확장**: `AuthenticationControllerTests`, `JwtUtilTests`, `JwtRequestFilterTests`, `OAuth2AuthenticationFailureHandlerTests` 추가
+  - [x] **GitHub Actions CI 확장**: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)에 `minilog-jpa-with-auth`, `minilog-graphql`의 `./gradlew check --no-daemon` 작업 추가
+  - [ ] **OAuth2 세션/CSRF 및 OIDC 호환성 점검**: `SessionCreationPolicy.IF_REQUIRED` + CSRF 비활성화 조합을 쿠키 기반 `AuthorizationRequestRepository` + `STATELESS` 전환 검토, Google `openid` 스코프 추가 시 `OidcUser` 캐스팅 호환 처리 및 `.env.example` 미사용 `JWT_PASSWORD` 정리
+  - [ ] **JPA 엔티티·예외·데이터 무결성 보강** (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql` 공통):
+    - 양방향 엔티티(`User` ↔ `Article`)의 Lombok `@Data` 제거(`StackOverflowError` / `LazyInitializationException` 방지)
+    - `Follow` 연관 `User` 삭제 시 FK 제약 위반(500), 중복 팔로우 및 `updateUser` 중복 `username` 사전 검증(500 → 400/409)
+    - `GlobalExceptionHandler`의 `Exception.class`가 `AccessDeniedException`을 500으로 가로채는 문제와 내부 `ex.getMessage()` 노출 개선
 - [ ] **프로덕션 노출 설정 분리** (`minilog-graphql`, `minilog-graphql-with-docker`)
   - `spring.graphql.graphiql.enabled=true`, `spring.jpa.hibernate.ddl-auto=update`, `spring.jpa.show-sql=true`가 `prod` 프로파일에 그대로 켜지지 않도록 `dev`/`prod` 분리
-- [ ] **GraphQL 의존성 충돌 제거** (`minilog-graphql`)
-  - `spring-boot-starter-graphql`과 구버전 `com.graphql-java-kickstart:11.1.0` 혼용 제거 및 Spring Boot 공식 GraphQL 스타터 기준으로 정리
+- [x] **GraphQL 의존성 충돌 제거** (`minilog-graphql`)
+  - `spring-boot-starter-graphql`과 구버전 `com.graphql-java-kickstart:11.1.0` 혼용 제거 및 Spring Boot 공식 GraphQL 스타터 기준으로 정리 완료
 - [ ] **Docker 이미지 보안·경량화** (`minilog-graphql-with-docker`)
   - 지원 종료된 `FROM openjdk:21-jdk-slim` + `root` 실행 대신 `eclipse-temurin:21-jre-alpine` 기반 **멀티 스테이지 빌드 + non-root 유저**로 작성

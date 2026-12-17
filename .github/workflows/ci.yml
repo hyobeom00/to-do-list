@@ -21,6 +21,8 @@ jobs:
           - todo-in-memory
           - todo-mysql
           - minilog-jpa
+          - minilog-jpa-with-auth
+          - minilog-graphql
     defaults:
       run:
         working-directory: ${{ matrix.module }}

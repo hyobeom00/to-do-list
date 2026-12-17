@@ -4,8 +4,11 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -18,10 +21,13 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
             @Index(name = "idx_followee_id", columnList = "followee_id")
         },
         uniqueConstraints = {@UniqueConstraint(columnNames = {"follower_id", "followee_id"})})
-@Data
+@Getter
+@Setter
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@EqualsAndHashCode(of = "id")
+@ToString(exclude = {"follower", "followee"})
 @EntityListeners(AuditingEntityListener.class)
 public class Follow {
 

@@ -6,6 +6,7 @@ import com.asdf.minilog.entity.Role;
 import com.asdf.minilog.entity.User;
 import com.asdf.minilog.exception.NotAuthorizedException;
 import com.asdf.minilog.exception.UserNotFoundException;
+import com.asdf.minilog.repository.FollowRepository;
 import com.asdf.minilog.repository.UserRepository;
 import com.asdf.minilog.security.MinilogUserDetails;
 import com.asdf.minilog.util.EntityDtoMapper;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,10 +23,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional // 기본적으로 클래스 내 모든 메서드에 트랜잭션을 적용하여 데이터 변경 작업이 안전하게 이뤄지도록 보장하며, 예외 발생 시 자동으로 롤백을 수행
 public class UserService {
     private final UserRepository userRepository;
+    private final FollowRepository followRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UserService(UserRepository userRepository) {
+    public UserService(
+            UserRepository userRepository,
+            FollowRepository followRepository,
+            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.followRepository = followRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true) // 읽기 연산을 위한 성능 최적화와 데이터 무결성 보장을 위해 명시
@@ -47,20 +56,15 @@ public class UserService {
             throw new IllegalArgumentException("이미 존재하는 사용자 이름입니다.");
         }
 
-        // 사용자 생성 시 ROLE_USER 권한을 부여한다.
+        // 일반 회원가입 시에는 ROLE_AUTHOR 권한만 부여한다 (하드코딩된 admin 권한 상승 제거).
         HashSet<Role> roles = new HashSet<>();
         roles.add(Role.ROLE_AUTHOR);
-
-        // 사용자 이름이 admin인 경우 ROLE_ADMIN 권한을 추가한다.(실제로 이렇게 하면 안되고 하드코딩한 부분은 예제의 단순화를 위한 것)
-        if (userRequestDto.getUsername().equals("admin")) {
-            roles.add(Role.ROLE_ADMIN);
-        }
 
         User savedUser =
                 userRepository.save(
                         User.builder()
                                 .username(userRequestDto.getUsername())
-                                .password(userRequestDto.getPassword())
+                                .password(passwordEncoder.encode(userRequestDto.getPassword()))
                                 .roles(roles)
                                 .build());
         return EntityDtoMapper.toDto(savedUser);
@@ -84,8 +88,13 @@ public class UserService {
                                         new UserNotFoundException(
                                                 String.format(
                                                         "해당 아이디(%d)를 가진 사용자를 찾을 수 없습니다.", userId)));
+        if (!user.getUsername().equals(userRequestDto.getUsername())
+                && userRepository.findByUsername(userRequestDto.getUsername()).isPresent()) {
+            throw new IllegalArgumentException("이미 존재하는 사용자 이름입니다.");
+        }
+
         user.setUsername(userRequestDto.getUsername());
-        user.setPassword(userRequestDto.getPassword());
+        user.setPassword(passwordEncoder.encode(userRequestDto.getPassword()));
 
         var updatedUser = userRepository.save(user);
         return EntityDtoMapper.toDto(updatedUser);
@@ -100,6 +109,7 @@ public class UserService {
                                         new UserNotFoundException(
                                                 String.format(
                                                         "해당 아이디(%d)를 가진 사용자를 찾을 수 없습니다.", userId)));
+        followRepository.deleteByFollowerIdOrFolloweeId(user.getId(), user.getId());
         userRepository.deleteById(user.getId());
     }
 

@@ -49,6 +49,10 @@ public class FollowService {
                                                 String.format(
                                                         "팔로이 아이디(%d)를 가진 사용자를 찾을 수 없습니다.",
                                                         followeeId)));
+        if (followRepository.findByFollowerIdAndFolloweeId(followerId, followeeId).isPresent()) {
+            throw new IllegalArgumentException("이미 팔로우한 사용자입니다.");
+        }
+
         Follow follow =
                 followRepository.save(EntityDtoMapper.toEntity(follower.getId(), followee.getId()));
         return EntityDtoMapper.toDto(follow);

@@ -30,20 +30,20 @@
 
 ### 3-1. 의존성 및 보안 패치 최신화
 - [ ] **Spring Boot 버전 업그레이드**: [`build.gradle`](../todo-mysql/build.gradle)의 `3.3.1`은 구 패치 버전이므로 최신 지원 버전과 호환 `springdoc-openapi`로 업그레이드하며 CVE 대응 연습
-- [ ] **Lombok 스코프 정리**: [`build.gradle`](../todo-mysql/build.gradle)의 `implementation 'org.projectlombok:lombok'` → `compileOnly 'org.projectlombok:lombok'`으로 변경 (런타임 불필요 의존성 제거)
+- [x] **Lombok 스코프 정리**: [`build.gradle`](../todo-mysql/build.gradle)의 `implementation 'org.projectlombok:lombok'` → `compileOnly`/`testCompileOnly`로 변경 및 `test` 태스크/`spotlessCheck` 순서 교정 완료
 
 ### 3-2. 입력값 검증 및 전역 예외 처리
-- [ ] **Bean Validation 도입**: `spring-boot-starter-validation` 추가 후 [`TodoRequestDto`](../todo-mysql/src/main/java/com/asdf/todo/dto/TodoRequestDto.java)의 Lombok `@NonNull`(누락 시 NPE 500 발생)을 `@NotBlank`, `@Size` 등 Jakarta Validation + 컨트롤러 `@Valid`로 전환
-- [ ] **전역 예외 처리(`@RestControllerAdvice`)**: Spring Boot 3 표준 `ProblemDetail`(RFC 7807) 기반 에러 응답 구조 적용 (`400 Bad Request`, `404 Not Found` 등 일관된 JSON 오류 형식)
+- [x] **Bean Validation 도입**: `spring-boot-starter-validation` 추가 후 [`TodoRequestDto`](../todo-mysql/src/main/java/com/asdf/todo/dto/TodoRequestDto.java) `@NotBlank` + 컨트롤러 `@Valid` 전환 완료
+- [x] **전역 예외 처리(`@RestControllerAdvice`)**: [`GlobalExceptionHandler`](../todo-mysql/src/main/java/com/asdf/todo/exception/GlobalExceptionHandler.java)에 Spring Boot 3 표준 `ProblemDetail`(RFC 7807) 기반 에러 응답 적용 완료
 
 ### 3-3. JPA · 객체지향 · 트랜잭션 개선
-- [ ] **엔티티 `@Data` 제거**: [`Todo`](../todo-mysql/src/main/java/com/asdf/todo/entity/Todo.java)에서 `@Data` 제거 → `@Getter`, 보호된 기본 생성자(`@NoArgsConstructor(access = AccessLevel.PROTECTED)`), 명시적 도메인 변경 메서드(`update(...)`)로 캡슐화
-- [ ] **생성자 의존성 주입 통일**: [`TodoController`](../todo-mysql/src/main/java/com/asdf/todo/controller/TodoController.java)의 `@Autowired private TodoService todoService;` → `private final TodoService` 생성자 주입으로 변경
-- [ ] **Dirty Checking 기반 수정 로직**: [`TodoService.update()`](../todo-mysql/src/main/java/com/asdf/todo/service/TodoService.java)에서 컨트롤러 사전 조회 후 새 엔티티를 `save()`하는 대신, 서비스 단일 트랜잭션 내에서 `findById()` → 엔티티 상태 변경(변경 감지)으로 통합
-- [ ] **DB 스키마 마이그레이션 도입**: [`application.properties`](../todo-mysql/src/main/resources/application.properties)의 `spring.jpa.hibernate.ddl-auto=update`를 운영 안전 설정(`validate`) + **Flyway** 버전 관리로 전환
+- [x] **엔티티 `@Data` 제거**: [`Todo`](../todo-mysql/src/main/java/com/asdf/todo/entity/Todo.java)에서 `@Data` 제거 → `@Getter`, `@NoArgsConstructor(access = AccessLevel.PROTECTED)`, `@EqualsAndHashCode(of = "id")`, 명시적 도메인 변경 메서드(`update(...)`)로 캡슐화 완료
+- [x] **생성자 의존성 주입 통일**: [`TodoController`](../todo-mysql/src/main/java/com/asdf/todo/controller/TodoController.java)의 `@Autowired private TodoService todoService;` → `private final TodoService` 생성자 주입으로 변경 완료
+- [x] **Dirty Checking 기반 수정 로직**: [`TodoService.update()`](../todo-mysql/src/main/java/com/asdf/todo/service/TodoService.java)에서 `findById()` → `todo.update(...)` 변경 감지 기반으로 전환 완료
+- [ ] **DB 스키마 마이그레이션 도입**: [`application.properties`](../todo-mysql/src/main/resources/application.properties)의 `spring.jpa.hibernate.ddl-auto=update`를 운영 안전 설정(`validate`) + **Flyway** 버전 관리로 전환 (`application-prod.properties`의 `ddl-auto=validate` 분리는 완료)
 
 ### 3-4. REST API 보안 및 CI/CD 보강
-- [ ] **Stateless REST 보안 정책 점검**: [`SecurityConfig`](../todo-mysql/src/main/java/com/asdf/todo/config/SecurityConfig.java)의 세션 생성 정책(`SessionCreationPolicy.STATELESS`), CSRF 정책, Swagger UI(`/swagger-ui/**`, `/v3/api-docs/**`) 환경별 노출 정책(`dev`/`prod` 분리) 설계
+- [x] **Stateless REST 보안 정책 점검**: [`SecurityConfig`](../todo-mysql/src/main/java/com/asdf/todo/config/SecurityConfig.java)에 `SessionCreationPolicy.STATELESS` 및 `application-prod.properties` 기반 Swagger UI 운영 노출 차단 적용 완료
 - [x] **GitHub Actions CI 확장**: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)에 `todo-mysql`의 `./gradlew check --no-daemon` 작업 추가 (Testcontainers + Docker 기반 자동 통합 테스트)
 
 ## 4. 향후 `minilog-*` 단계별 주의·보안 체크포인트

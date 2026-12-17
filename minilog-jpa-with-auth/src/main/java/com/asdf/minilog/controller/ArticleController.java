@@ -7,6 +7,7 @@ import com.asdf.minilog.service.ArticleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -32,7 +33,7 @@ public class ArticleController {
     })
     public ResponseEntity<ArticleResponseDto> createArticle(
             @AuthenticationPrincipal MinilogUserDetails userDetails,
-            @RequestBody ArticleRequestDto article) {
+            @Valid @RequestBody ArticleRequestDto article) {
         ArticleResponseDto createdArticle =
                 articleService.createArticle(article.getContent(), userDetails.getId());
         return ResponseEntity.ok(createdArticle);
@@ -58,7 +59,7 @@ public class ArticleController {
     public ResponseEntity<ArticleResponseDto> updateArticle(
             @AuthenticationPrincipal MinilogUserDetails userDetails,
             @PathVariable Long articleId,
-            @RequestBody ArticleRequestDto article) {
+            @Valid @RequestBody ArticleRequestDto article) {
         ArticleResponseDto updatedArticle =
                 articleService.updateArticle(userDetails.getId(), articleId, article.getContent());
         return ResponseEntity.ok(updatedArticle);

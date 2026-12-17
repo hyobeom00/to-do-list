@@ -4,6 +4,7 @@ import com.asdf.minilog.dto.AuthenticationRequestDto;
 import com.asdf.minilog.dto.AuthenticationResponseDto;
 import com.asdf.minilog.security.JwtUtil;
 import com.asdf.minilog.security.MinilogUserDetails;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +36,7 @@ public class AuthenticationController {
 
     @PostMapping("/login")
     public ResponseEntity<?> createAuthenticationToken(
-            @RequestBody AuthenticationRequestDto authRequest) {
+            @Valid @RequestBody AuthenticationRequestDto authRequest) {
         try {
             Authentication authentication =
                     authenticationManager.authenticate(

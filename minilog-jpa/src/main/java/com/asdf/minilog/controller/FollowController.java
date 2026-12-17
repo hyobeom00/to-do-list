@@ -6,6 +6,7 @@ import com.asdf.minilog.service.FollowService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,7 @@ public class FollowController {
         @ApiResponse(responseCode = "200", description = "성공"),
         @ApiResponse(responseCode = "404", description = "사용자 없음")
     })
-    public ResponseEntity<FollowResponseDto> follow(@RequestBody FollowRequestDto request) {
+    public ResponseEntity<FollowResponseDto> follow(@Valid @RequestBody FollowRequestDto request) {
         Long followerId = request.getFollowerId();
         Long followeeId = request.getFolloweeId();
 

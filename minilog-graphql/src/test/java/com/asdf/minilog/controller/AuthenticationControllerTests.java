@@ -74,4 +74,13 @@ class AuthenticationControllerTests {
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().string("Invalid credentials"));
     }
+
+    @Test
+    void testLoginBlankInputReturnsBadRequest() throws Exception {
+        mockMvc.perform(
+                        post("/api/v2/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"\",\"password\":\"\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

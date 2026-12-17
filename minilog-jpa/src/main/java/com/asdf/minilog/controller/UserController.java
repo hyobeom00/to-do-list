@@ -6,6 +6,7 @@ import com.asdf.minilog.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -42,7 +43,7 @@ public class UserController {
     @PostMapping
     @Operation(summary = "사용자 생성")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "성공")})
-    public ResponseEntity<UserResponseDto> createUser(@RequestBody UserRequestDto user) {
+    public ResponseEntity<UserResponseDto> createUser(@Valid @RequestBody UserRequestDto user) {
         UserResponseDto createdUser = userService.createUser(user);
         return ResponseEntity.ok(createdUser);
     }
@@ -54,7 +55,7 @@ public class UserController {
         @ApiResponse(responseCode = "404", description = "사용자 없음")
     })
     public ResponseEntity<UserResponseDto> updateUser(
-            @PathVariable Long userId, @RequestBody UserRequestDto updatedUser) {
+            @PathVariable Long userId, @Valid @RequestBody UserRequestDto updatedUser) {
         UserResponseDto user = userService.updateUser(userId, updatedUser);
         return ResponseEntity.ok(user);
     }

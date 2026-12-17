@@ -7,6 +7,7 @@ import com.asdf.minilog.security.oauth2.OAuth2AuthenticationFailureHandler;
 import com.asdf.minilog.security.oauth2.OAuth2AuthenticationSuccessHandler;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -33,6 +34,9 @@ public class SecurityConfig {
     private final ObjectProvider<CustomOAuth2UserService> customOAuth2UserServiceProvider;
     private final ObjectProvider<OAuth2AuthenticationSuccessHandler> oAuth2SuccessHandlerProvider;
     private final ObjectProvider<OAuth2AuthenticationFailureHandler> oAuth2FailureHandlerProvider;
+
+    @Value("${springdoc.swagger-ui.enabled:true}")
+    private boolean swaggerUiEnabled;
 
     @Autowired
     public SecurityConfig(
@@ -66,23 +70,22 @@ public class SecurityConfig {
         httpSecurity
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(
-                        (request) ->
-                                request
-                                        // 로그인, OAuth2 인가/콜백, Swagger 문서, 회원가입(POST /api/v2/user)은
-                                        // 미인증 요청 허용
-                                        .requestMatchers(
-                                                "/api/v2/auth/login",
-                                                "/oauth2/**",
-                                                "/login/oauth2/**",
-                                                "/swagger-ui/**",
-                                                "/v3/api-docs/**")
-                                        .permitAll()
-                                        .requestMatchers(HttpMethod.POST, "/api/v2/user")
-                                        .permitAll()
-                                        .requestMatchers(HttpMethod.DELETE, "/api/v2/user/{userId}")
-                                        .hasRole("ADMIN")
-                                        .anyRequest()
-                                        .authenticated())
+                        (request) -> {
+                            // 로그인, OAuth2 인가/콜백, 회원가입(POST /api/v2/user)은 미인증 요청 허용
+                            request.requestMatchers(
+                                            "/api/v2/auth/login", "/oauth2/**", "/login/oauth2/**")
+                                    .permitAll()
+                                    .requestMatchers(HttpMethod.POST, "/api/v2/user")
+                                    .permitAll()
+                                    .requestMatchers(HttpMethod.DELETE, "/api/v2/user/{userId}")
+                                    .hasRole("ADMIN");
+                            // Swagger UI는 프로파일에서 활성화된 경우에만 공개 (prod 프로파일에서는 비활성화 및 차단)
+                            if (swaggerUiEnabled) {
+                                request.requestMatchers("/swagger-ui/**", "/v3/api-docs/**")
+                                        .permitAll();
+                            }
+                            request.anyRequest().authenticated();
+                        })
                 .exceptionHandling(
                         exceptionHandling ->
                                 exceptionHandling.authenticationEntryPoint(

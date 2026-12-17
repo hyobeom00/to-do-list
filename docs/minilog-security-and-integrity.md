@@ -73,10 +73,27 @@
 
 ---
 
-## 4. 전체 모듈 검증 결과 (`./gradlew check --no-daemon`)
+## 4. 입력값 검증(`@Valid`) 및 `prod` 프로파일 분리 (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`)
+
+### 4-1. Jakarta Bean Validation 도입
+- **문제**: 요청 DTO(`UserRequestDto`, `ArticleRequestDto`, `FollowRequestDto`, `AuthenticationRequestDto`)가 Lombok `@NonNull`에 의존해 필수 JSON 필드 누락·공백 시 `NullPointerException` → `500 Internal Server Error`가 발생할 수 있었음.
+- **해결**:
+  - `spring-boot-starter-validation` 추가 및 요청 DTO에 `@NotBlank`/`@NotNull` 선언, 컨트롤러 `@RequestBody`에 `@Valid` 적용.
+  - `GlobalExceptionHandler`에 `MethodArgumentNotValidException`과 `HttpMessageNotReadableException` 핸들러를 추가해 일관된 `400 Bad Request`를 반환하도록 개선.
+- **검증**: `AuthenticationControllerTests.testLoginBlankInputReturnsBadRequest()`.
+
+### 4-2. 운영(`prod`) 프로파일 분리 및 Swagger UI · GraphiQL 차단
+- **문제**: `application.properties`의 `ddl-auto=update`, `show-sql=true`, Swagger UI, GraphiQL이 운영 환경에서도 그대로 노출될 위험이 있었음.
+- **해결**:
+  - 각 모듈에 `application-prod.properties`를 추가해 `ddl-auto=validate`, `show-sql=false`, `springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`(및 `minilog-graphql`의 `spring.graphql.graphiql.enabled=false`) 설정.
+  - `SecurityConfig`에서 `springdoc.swagger-ui.enabled` / `spring.graphql.graphiql.enabled` 값에 따라 `permitAll()`을 조건부 등록해 `prod` 프로파일에서 보안 계층에서도 접근을 차단.
+
+---
+
+## 5. 전체 모듈 검증 결과 (`./gradlew check --no-daemon`)
 
 | 모듈 | 검증 항목 | 결과 |
 |---|---|---|
 | `minilog-jpa` | Spotless + 테스트 54건 (Testcontainers 포함) | 통과 |
-| `minilog-jpa-with-auth` | Spotless + 테스트 80건 (보안 단위 테스트 12건 추가) | 통과 |
-| `minilog-graphql` | Spotless + 테스트 94건 (`@GraphQlTest` 14건 + 보안 단위 테스트 12건 포함) | 통과 |
+| `minilog-jpa-with-auth` | Spotless + 테스트 81건 (보안·검증 단위 테스트 포함) | 통과 |
+| `minilog-graphql` | Spotless + 테스트 95건 (`@GraphQlTest` 14건 + 보안·검증 단위 테스트 포함) | 통과 |

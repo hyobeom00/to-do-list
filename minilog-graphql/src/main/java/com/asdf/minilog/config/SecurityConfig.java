@@ -38,6 +38,12 @@ public class SecurityConfig {
     @Value("${spring.graphql.graphiql.path}")
     private String graphiqlPath;
 
+    @Value("${spring.graphql.graphiql.enabled:false}")
+    private boolean graphiqlEnabled;
+
+    @Value("${springdoc.swagger-ui.enabled:true}")
+    private boolean swaggerUiEnabled;
+
     @Autowired
     public SecurityConfig(
             JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
@@ -70,26 +76,25 @@ public class SecurityConfig {
         httpSecurity
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(
-                        (request) ->
-                                request
-                                        // 로그인, OAuth2 인가/콜백, Swagger 문서, 회원가입(POST /api/v2/user)은
-                                        // 미인증 요청 허용
-                                        .requestMatchers(
-                                                "/api/v2/auth/login",
-                                                "/oauth2/**",
-                                                "/login/oauth2/**",
-                                                "/swagger-ui/**",
-                                                "/v3/api-docs/**")
-                                        .permitAll()
-                                        .requestMatchers(HttpMethod.POST, "/api/v2/user")
-                                        .permitAll()
-                                        .requestMatchers(HttpMethod.DELETE, "/api/v2/user/{userId}")
-                                        .hasRole("ADMIN")
-                                        // GraphiQL 엔드포인트 인증 설정
-                                        .requestMatchers("/" + graphiqlPath)
-                                        .permitAll()
-                                        .anyRequest()
-                                        .authenticated())
+                        (request) -> {
+                            // 로그인, OAuth2 인가/콜백, 회원가입(POST /api/v2/user)은 미인증 요청 허용
+                            request.requestMatchers(
+                                            "/api/v2/auth/login", "/oauth2/**", "/login/oauth2/**")
+                                    .permitAll()
+                                    .requestMatchers(HttpMethod.POST, "/api/v2/user")
+                                    .permitAll()
+                                    .requestMatchers(HttpMethod.DELETE, "/api/v2/user/{userId}")
+                                    .hasRole("ADMIN");
+                            // Swagger UI 및 GraphiQL은 프로파일에서 활성화된 경우에만 공개 (prod 프로파일에서는 차단)
+                            if (swaggerUiEnabled) {
+                                request.requestMatchers("/swagger-ui/**", "/v3/api-docs/**")
+                                        .permitAll();
+                            }
+                            if (graphiqlEnabled) {
+                                request.requestMatchers("/" + graphiqlPath).permitAll();
+                            }
+                            request.anyRequest().authenticated();
+                        })
                 .exceptionHandling(
                         exceptionHandling ->
                                 exceptionHandling.authenticationEntryPoint(

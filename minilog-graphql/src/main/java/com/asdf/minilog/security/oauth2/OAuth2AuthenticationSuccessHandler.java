@@ -37,7 +37,12 @@ public class OAuth2AuthenticationSuccessHandler implements AuthenticationSuccess
     public void onAuthenticationSuccess(
             HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
-        MinilogUserDetails userDetails = (MinilogUserDetails) authentication.getPrincipal();
+        Object principal = authentication.getPrincipal();
+        if (!(principal instanceof MinilogUserDetails userDetails)) {
+            throw new IllegalStateException(
+                    "Unsupported OAuth2 principal type: "
+                            + (principal == null ? "null" : principal.getClass().getName()));
+        }
         String jwt = jwtUtil.generateToken(userDetails, userDetails.getId());
 
         AuthenticationResponseDto body = AuthenticationResponseDto.builder().jwt(jwt).build();

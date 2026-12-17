@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -33,9 +34,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public CustomOAuth2UserService(UserRepository userRepository) {
+    public CustomOAuth2UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -81,7 +84,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         User newUser =
                 User.builder()
                         .username(username)
-                        .password(UUID.randomUUID().toString())
+                        .password(passwordEncoder.encode(UUID.randomUUID().toString()))
                         .provider(userInfo.getProvider())
                         .providerId(userInfo.getProviderId())
                         .email(userInfo.getEmail())

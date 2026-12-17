@@ -1,18 +1,20 @@
 package com.asdf.minilog.exception;
 
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
-// 전역 처리기
-// 컨트롤러 계층에서 발생하는 예외를 포착하며, 각 예외마다 별도의 HTTP 상태 코드와 메시지를 반환
-// UserNotFoundException과 ArticleNotFoundException 발생하면 404 Not Found 상태 코드 및 메시지 반환
-// IllegalArgumentException 발생시 400 Bad Request를 반환
-// 그외의 모든 예외는 500 Internal Server Error로 처리
 @ControllerAdvice
 public class GlobalExceptionHandler {
+    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ApiResponses(
             value = {
@@ -62,6 +64,22 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<String> handleMethodArgumentNotValidException(
+            MethodArgumentNotValidException ex) {
+        String message =
+                ex.getBindingResult().getFieldErrors().stream()
+                        .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                        .collect(Collectors.joining(", "));
+        return new ResponseEntity<>(message, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<String> handleHttpMessageNotReadableException(
+            HttpMessageNotReadableException ex) {
+        return new ResponseEntity<>("잘못된 요청 형식입니다.", HttpStatus.BAD_REQUEST);
+    }
+
     // 작성자 본인이나 ADMIN이 아닌 사용자가 수정/삭제를 시도할 때 403 Forbidden 반환
     // (핸들러가 없으면 아래 Exception.class에 잡혀 500 Internal Server Error로 응답됨)
     @ApiResponses(
@@ -70,8 +88,8 @@ public class GlobalExceptionHandler {
                         responseCode = "403",
                         description = "Forbidden")
             })
-    @ExceptionHandler(NotAuthorizedException.class)
-    public ResponseEntity<String> handleNotAuthorizedException(NotAuthorizedException ex) {
+    @ExceptionHandler({NotAuthorizedException.class, AccessDeniedException.class})
+    public ResponseEntity<String> handleNotAuthorizedException(RuntimeException ex) {
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.FORBIDDEN);
     }
 
@@ -83,6 +101,7 @@ public class GlobalExceptionHandler {
             })
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleException(Exception ex) {
-        return new ResponseEntity<>(ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+        logger.error("Unhandled exception", ex);
+        return new ResponseEntity<>("Internal Server Error", HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }

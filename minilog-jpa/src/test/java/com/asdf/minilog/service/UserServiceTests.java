@@ -10,6 +10,7 @@ import com.asdf.minilog.dto.UserRequestDto;
 import com.asdf.minilog.dto.UserResponseDto;
 import com.asdf.minilog.entity.User;
 import com.asdf.minilog.exception.UserNotFoundException;
+import com.asdf.minilog.repository.FollowRepository;
 import com.asdf.minilog.repository.UserRepository;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class UserServiceTests {
 
     @Mock private UserRepository userRepository; // 가짜 Repository
+    @Mock private FollowRepository followRepository;
     @InjectMocks private UserService userService; // 가짜 Repository가 주입된 테스트 대상 서비스
 
     // 전체 사용자 목록 조회 시 엔티티 목록이 DTO 목록으로 정상 변환되는지 검증
@@ -98,6 +100,7 @@ class UserServiceTests {
         UserRequestDto request =
                 UserRequestDto.builder().username("alice-new").password("pw2").build();
         given(userRepository.findById(1L)).willReturn(Optional.of(existing));
+        given(userRepository.findByUsername("alice-new")).willReturn(Optional.empty());
         given(userRepository.save(existing)).willReturn(existing);
 
         UserResponseDto result = userService.updateUser(1L, request);
@@ -126,6 +129,7 @@ class UserServiceTests {
 
         userService.deleteUser(1L);
 
+        verify(followRepository).deleteByFollowerIdOrFolloweeId(1L, 1L);
         verify(userRepository).deleteById(1L);
     }
 

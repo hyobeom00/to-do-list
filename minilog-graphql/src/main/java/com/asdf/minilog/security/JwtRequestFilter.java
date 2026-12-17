@@ -1,14 +1,15 @@
 package com.asdf.minilog.security;
 
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -17,9 +18,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtRequestFilter extends OncePerRequestFilter {
     private static final Logger logger = LoggerFactory.getLogger(JwtRequestFilter.class);
 
-    @Autowired private UserDetailsService jwtUserDetailsService;
+    private final UserDetailsService jwtUserDetailsService;
+    private final JwtUtil jwtTokenUtil;
 
-    @Autowired private JwtUtil jwtTokenUtil;
+    public JwtRequestFilter(UserDetailsService jwtUserDetailsService, JwtUtil jwtTokenUtil) {
+        this.jwtUserDetailsService = jwtUserDetailsService;
+        this.jwtTokenUtil = jwtTokenUtil;
+    }
 
     @Override
     protected void doFilterInternal(
@@ -35,30 +40,32 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             jwt = requestTokenHeader.substring(7);
             try {
                 username = jwtTokenUtil.getUsernameFromToken(jwt);
-            } catch (IllegalArgumentException e) {
-                logger.error("Unable to get JWT", e);
             } catch (ExpiredJwtException e) {
-                logger.warn("JWT has expired", e);
+                logger.warn("JWT has expired: {}", e.getMessage());
+            } catch (JwtException | IllegalArgumentException e) {
+                logger.warn("Invalid JWT token: {}", e.getMessage());
             }
-        } else {
-            logger.warn("JWT does not begin with Bearer String");
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = this.jwtUserDetailsService.loadUserByUsername(username);
+            try {
+                UserDetails userDetails = this.jwtUserDetailsService.loadUserByUsername(username);
 
-            if (jwtTokenUtil.validateToken(jwt, userDetails)) {
-                UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails, null, userDetails.getAuthorities());
+                if (jwtTokenUtil.validateToken(jwt, userDetails)) {
+                    UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails, null, userDetails.getAuthorities());
 
-                usernamePasswordAuthenticationToken.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request));
+                    usernamePasswordAuthenticationToken.setDetails(
+                            new WebAuthenticationDetailsSource().buildDetails(request));
 
-                SecurityContextHolder.getContext()
-                        .setAuthentication(usernamePasswordAuthenticationToken);
-            } else {
-                logger.warn("JWT is not valid");
+                    SecurityContextHolder.getContext()
+                            .setAuthentication(usernamePasswordAuthenticationToken);
+                } else {
+                    logger.warn("JWT is not valid");
+                }
+            } catch (UsernameNotFoundException | JwtException | IllegalArgumentException e) {
+                logger.warn("JWT authentication failed: {}", e.getMessage());
             }
         }
         filterChain.doFilter(request, response);

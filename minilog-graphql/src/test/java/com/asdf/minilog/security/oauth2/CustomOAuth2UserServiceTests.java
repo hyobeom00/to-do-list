@@ -17,13 +17,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 // CustomOAuth2UserService의 신규 소셜 회원 자동 가입 및 기존 회원 로그인 로직 검증
 @ExtendWith(MockitoExtension.class)
 class CustomOAuth2UserServiceTests {
 
     @Mock private UserRepository userRepository;
+    @Spy private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     @InjectMocks private CustomOAuth2UserService customOAuth2UserService;
 
     // 최초 카카오 로그인 시 ROLE_AUTHOR 권한으로 자동 회원가입되는지 검증

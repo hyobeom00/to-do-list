@@ -9,14 +9,14 @@ Spring Boot와 Java로 REST·GraphQL API를 구현하며 저장 방식의 발전
 | 1단계 | `todo-in-memory` | `/api/todos/v1` | `HashMap` 인메모리 저장소, 단일 `Todo` 모델 | `@WebMvcTest` + 인메모리 단위 테스트 | 완료 |
 | 2단계 | `todo-mysql` | `/api/todos/v2` | Spring Data JPA + MySQL 8, `Entity`/`DTO`/`Mapper` 분리, `@Transactional` | Spring Security(HTTP Basic, `ROLE_USER`), 인증·CSRF MockMvc 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 | 완료 |
 | 3단계 | `minilog-jpa` | `/api/v1/{user,article,follow,feed}` | Spring Data JPA + MySQL 8, 다중 엔티티(`User`/`Article`/`Follow`), JPA Auditing, JPQL 피드 조회, `GlobalExceptionHandler` | `.env` 시크릿 분리, `@WebMvcTest`·Mockito 단위 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 (54개) | 완료 |
-| 4단계 | `minilog-jpa-with-auth` | `/api/v2/{auth,user,article,follow,feed}`, `/oauth2/**` | `minilog-jpa` 기반 확장, Spring Security + JWT(`jjwt 0.12.6`) + OAuth2(Google·Kakao·Naver) | `.env`(`DB_PASSWORD`, `JWT_SECRET`, OAuth2 키) 분리, 권한별 인가·OAuth2 단위 테스트 + Testcontainers 통합 테스트 (68개) | 완료 |
-| 5단계 | `minilog-graphql` | `/graphql`, `/graphiql`, `/api/v2/...` | `minilog-jpa-with-auth` 기반 확장, Spring for GraphQL(`schema.graphqls`, Query/Mutation, Extended Scalars) | `MinilogGraphQLExceptionResolver`, `deleteUser` `ROLE_ADMIN` 인가, `@GraphQlTest` 14건 포함 총 82개 테스트 | 완료 |
+| 4단계 | `minilog-jpa-with-auth` | `/api/v2/{auth,user,article,follow,feed}`, `/oauth2/**` | `minilog-jpa` 기반 확장, Spring Security + JWT(`jjwt 0.12.6`) + OAuth2(Google·Kakao·Naver) | `.env`(`DB_PASSWORD`, `JWT_SECRET`, OAuth2 키) 분리, 권한별 인가·JWT/OAuth2 단위 테스트 + Testcontainers 통합 테스트 (81개) | 완료 |
+| 5단계 | `minilog-graphql` | `/graphql`, `/graphiql`, `/api/v2/...` | `minilog-jpa-with-auth` 기반 확장, Spring for GraphQL(`schema.graphqls`, Query/Mutation, Extended Scalars) | `MinilogGraphQLExceptionResolver`, `deleteUser` `ROLE_ADMIN` 인가, `@GraphQlTest` 14건 포함 총 95개 테스트 | 완료 |
 
 - `todo-in-memory`: 해시 테이블과 리스트를 사용하는 인메모리 저장소입니다. 서버를 재시작하면 데이터가 유실됩니다.
 - `todo-mysql`: 인메모리 초안에서 출발해 JPA 엔티티(`Todo`), `TodoRepository`, 요청/응답 DTO(`TodoRequestDto`, `TodoResponseDto`), `EntityDtoMapper`, HTTP Basic 인증(`SecurityConfig`, `TodoAuthProperties`), Testcontainers 기반 통합 테스트로 발전시킨 단계입니다. `todo-in-memory`와 나란히 두어 저장 방식의 차이를 비교합니다.
 - `minilog-jpa`: 사용자(`User`), 게시글(`Article`), 팔로우(`Follow`)와 피드(`FeedController`), 전역 예외 처리(`GlobalExceptionHandler`), JPA Auditing(`@EnableJpaAuditing`)으로 확장한 3단계 모듈입니다. `.env` 시크릿 분리, Testcontainers(`1.21.4` BOM 통일), 컨트롤러·서비스·통합 테스트 54개까지 구현 및 검증을 완료했습니다.
-- `minilog-jpa-with-auth`: `minilog-jpa`를 기반으로 Spring Security, JWT(`jjwt 0.12.6`), 구글·카카오·네이버 OAuth2 소셜 로그인 및 역할(`ROLE_ADMIN`/`ROLE_AUTHOR`) 기반 인가를 구현한 4단계 모듈입니다. 총 68개 테스트 검증을 완료했습니다.
-- `minilog-graphql`: `minilog-jpa-with-auth`를 기반으로 Spring for GraphQL(`schema.graphqls`, `GraphQLQueryController`, `GraphQLMutationController`, `MinilogGraphQLExceptionResolver`, `ExtendedScalars`)을 추가한 5단계 모듈입니다. 레거시 `graphql-java-kickstart` 의존성을 제거하고 `@GraphQlTest` 14건을 포함한 총 82개 테스트 검증을 완료했습니다.
+- `minilog-jpa-with-auth`: `minilog-jpa`를 기반으로 Spring Security, JWT(`jjwt 0.12.6`), 구글·카카오·네이버 OAuth2 소셜 로그인 및 역할(`ROLE_ADMIN`/`ROLE_AUTHOR`) 기반 인가를 구현한 4단계 모듈입니다. 보안·무결성·입력 검증 보강 및 총 81개 테스트 검증을 완료했습니다.
+- `minilog-graphql`: `minilog-jpa-with-auth`를 기반으로 Spring for GraphQL(`schema.graphqls`, `GraphQLQueryController`, `GraphQLMutationController`, `MinilogGraphQLExceptionResolver`, `ExtendedScalars`)을 추가한 5단계 모듈입니다. 레거시 `graphql-java-kickstart` 의존성을 제거하고 `@GraphQlTest` 14건을 포함한 총 95개 테스트 검증을 완료했습니다.
 
 ## 기술 스택
 
@@ -113,11 +113,11 @@ cd ../todo-mysql
 cd ../minilog-jpa
 ./gradlew check
 
-# 4단계: minilog-jpa-with-auth 검증 (Docker 실행 필요 — 68개 테스트)
+# 4단계: minilog-jpa-with-auth 검증 (Docker 실행 필요 — 81개 테스트)
 cd ../minilog-jpa-with-auth
 ./gradlew check
 
-# 5단계: minilog-graphql 검증 (Docker 실행 필요 — 82개 테스트)
+# 5단계: minilog-graphql 검증 (Docker 실행 필요 — 95개 테스트)
 cd ../minilog-graphql
 ./gradlew check
 ```
@@ -139,7 +139,8 @@ cd ../minilog-graphql
 ├── docs/
 │   ├── REFACTORING_ROADMAP.md
 │   ├── git-workflow.md
-│   └── minilog-jpa-setup.md
+│   ├── minilog-jpa-setup.md
+│   └── minilog-security-and-integrity.md
 ├── todo-in-memory/
 │   ├── build.gradle
 │   ├── gradle/wrapper/
@@ -268,7 +269,7 @@ git fetch origin main:main
 git branch -d feat/<branch-name>
 ```
 
-`dev`를 처음 원격에 푸시할 때는 `git push -u origin dev`로 upstream을 설정하고, 이후에는 `git push`를 사용합니다. 상세한 커밋 메시지 규칙, PR 체크리스트, `main` Ruleset 설정은 [CONTRIBUTING.md](CONTRIBUTING.md)를, 실무 Git 명령어 및 충돌 대응 가이드는 [docs/git-workflow.md](docs/git-workflow.md)를, 교재 대비 후속 리팩터링 및 보안 학습 백로그는 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를, 3단계 초기 설정 및 개선 기록은 [docs/minilog-jpa-setup.md](docs/minilog-jpa-setup.md)를 참고하세요. 프로젝트 전용 커스텀 AI 스킬은 [.agents/skills/](.agents/skills/module-verify-and-pr/SKILL.md)에서 팀 공유용으로 관리합니다.
+`dev`를 처음 원격에 푸시할 때는 `git push -u origin dev`로 upstream을 설정하고, 이후에는 `git push`를 사용합니다. 상세한 커밋 메시지 규칙, PR 체크리스트, `main` Ruleset 설정은 [CONTRIBUTING.md](CONTRIBUTING.md)를, 실무 Git 명령어 및 충돌 대응 가이드는 [docs/git-workflow.md](docs/git-workflow.md)를, 교재 대비 후속 리팩터링 및 보안 학습 백로그는 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를, 3단계 초기 설정 기록은 [docs/minilog-jpa-setup.md](docs/minilog-jpa-setup.md)를, `minilog-*` 보안·JPA·데이터 무결성 보강 기록은 [docs/minilog-security-and-integrity.md](docs/minilog-security-and-integrity.md)를 참고하세요. 프로젝트 전용 커스텀 AI 스킬은 [.agents/skills/](.agents/skills/module-verify-and-pr/SKILL.md)에서 팀 공유용으로 관리합니다.
 
 ## 출처 및 참고 자료
 

@@ -4,6 +4,7 @@ import com.asdf.minilog.dto.UserRequestDto;
 import com.asdf.minilog.dto.UserResponseDto;
 import com.asdf.minilog.entity.User;
 import com.asdf.minilog.exception.UserNotFoundException;
+import com.asdf.minilog.repository.FollowRepository;
 import com.asdf.minilog.repository.UserRepository;
 import com.asdf.minilog.util.EntityDtoMapper;
 import java.util.List;
@@ -17,10 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional // 기본적으로 클래스 내 모든 메서드에 트랜잭션을 적용하여 데이터 변경 작업이 안전하게 이뤄지도록 보장하며, 예외 발생 시 자동으로 롤백을 수행
 public class UserService {
     private final UserRepository userRepository;
+    private final FollowRepository followRepository;
 
     @Autowired
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, FollowRepository followRepository) {
         this.userRepository = userRepository;
+        this.followRepository = followRepository;
     }
 
     @Transactional(readOnly = true) // 읽기 연산을 위한 성능 최적화와 데이터 무결성 보장을 위해 명시
@@ -61,6 +64,11 @@ public class UserService {
                                         new UserNotFoundException(
                                                 String.format(
                                                         "해당 아이디(%d)를 가진 사용자를 찾을 수 없습니다.", userId)));
+        if (!user.getUsername().equals(userRequestDto.getUsername())
+                && userRepository.findByUsername(userRequestDto.getUsername()).isPresent()) {
+            throw new IllegalArgumentException("이미 존재하는 사용자 이름입니다.");
+        }
+
         user.setUsername(userRequestDto.getUsername());
         user.setPassword(userRequestDto.getPassword());
 
@@ -77,6 +85,7 @@ public class UserService {
                                         new UserNotFoundException(
                                                 String.format(
                                                         "해당 아이디(%d)를 가진 사용자를 찾을 수 없습니다.", userId)));
+        followRepository.deleteByFollowerIdOrFolloweeId(user.getId(), user.getId());
         userRepository.deleteById(user.getId());
     }
 }

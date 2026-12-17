@@ -6,6 +6,7 @@ import com.asdf.minilog.service.ArticleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +29,7 @@ public class ArticleController {
         @ApiResponse(responseCode = "404", description = "사용자 없음")
     })
     public ResponseEntity<ArticleResponseDto> createArticle(
-            @RequestBody ArticleRequestDto article) {
+            @Valid @RequestBody ArticleRequestDto article) {
         Long userId = article.getAuthorId();
         ArticleResponseDto createdArticle =
                 articleService.createArticle(article.getContent(), userId);
@@ -53,7 +54,7 @@ public class ArticleController {
         @ApiResponse(responseCode = "404", description = "포스트 없음")
     })
     public ResponseEntity<ArticleResponseDto> updateArticle(
-            @PathVariable Long articleId, @RequestBody ArticleRequestDto article) {
+            @PathVariable Long articleId, @Valid @RequestBody ArticleRequestDto article) {
         var updatedArticle = articleService.updateArticle(articleId, article.getContent());
         return ResponseEntity.ok(updatedArticle);
     }

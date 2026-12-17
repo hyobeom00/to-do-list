@@ -7,6 +7,7 @@ import com.asdf.minilog.service.FollowService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +32,7 @@ public class FollowController {
     })
     public ResponseEntity<FollowResponseDto> follow(
             @AuthenticationPrincipal MinilogUserDetails userDetails,
-            @RequestBody FollowRequestDto request) {
+            @Valid @RequestBody FollowRequestDto request) {
         Long followerId = userDetails.getId();
         Long followeeId = request.getFolloweeId();
 

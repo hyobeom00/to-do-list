@@ -30,7 +30,7 @@ docs: 실행 방법 설명
 - 동작 변경에는 테스트를 추가하거나 수정하고, 병합 전에 변경한 모듈의 검증을 통과시킵니다.
 
 ```bash
-cd <module-dir> # 예: todo-in-memory, todo-mysql, minilog-jpa, minilog-jpa-with-auth
+cd <module-dir> # 예: todo-in-memory, todo-mysql, minilog-jpa, minilog-jpa-with-auth, minilog-graphql
 ./gradlew check
 ```
 

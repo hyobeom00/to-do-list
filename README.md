@@ -282,4 +282,4 @@ git branch -d feat/<branch-name>
 - **도서**: 『스프링 부트 개발자 온보딩 가이드』 (박상현 저)
 - **공식 예제 저장소**: [sean-lab/eog-springboot3-public](https://github.com/sean-lab/eog-springboot3-public)
 
-이 저장소는 위 도서의 예제 구조를 참고하여 개인 학습 목적으로 구현한 프로젝트입니다. 기본 예제 코드의 저작권은 원저자 및 출판사에 있으며, 시크릿 분리(`.env`), Spring Security(HTTP Basic), Testcontainers 독립 테스트, Git 협업 규칙(Ruleset/PR/CI) 등은 학습 과정에서 직접 보완·확장했습니다.
+이 저장소는 위 도서의 예제 구조를 참고하여 개인 학습 목적으로 구현한 프로젝트입니다. 기본 예제 코드의 저작권은 원저자 및 출판사에 있으며, 시크릿 분리(`.env`), Spring Security(HTTP Basic · JWT · OAuth2), Bean Validation(`@Valid`), `prod` 프로파일 분리, Testcontainers 독립 테스트, Git 협업 규칙(Ruleset/PR/CI) 등은 학습 과정에서 직접 보완·확장했습니다.

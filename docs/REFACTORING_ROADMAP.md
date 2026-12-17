@@ -2,7 +2,7 @@
 
 교재 공식 저장소([sean-lab/eog-springboot3-public](https://github.com/sean-lab/eog-springboot3-public)) 전체 모듈과 현재 `todo-mysql` 구현을 비교해 정리한 **후속 리팩터링 및 실무 보안 학습 백로그**입니다.
 
-> 교재 다음 파트(`minilog-*`) 진도를 우선 진행하고, 단계가 마무리될 때 아래 항목을 하나씩 리팩터링 과제로 꺼내 적용하는 용도로 관리합니다.
+> 교재 다음 파트(`minilog-*`) 진도를 우선 진행하고, 단계가 마무리될 때 아래 항목을 하나씩 리팩터링 과제로 꺼내 적용하는 용도로 관리합니다. 이미 완료한 `minilog-*` 보안·JPA·데이터 무결성 보강 상세 내역은 [docs/minilog-security-and-integrity.md](minilog-security-and-integrity.md)를 참고하세요.
 
 ## 1. 교재 저장소 전체 로드맵 (`sean-lab/eog-springboot3-public`)
 

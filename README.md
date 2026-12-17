@@ -1,6 +1,6 @@
 # Spring Boot API 학습 프로젝트 (Todo · Minilog)
 
-Spring Boot와 Java로 REST API를 구현하며 저장 방식의 발전 과정, 다중 엔티티 설계, 인증·인가(Spring Security · JWT), 실무형 Git 운영 흐름을 함께 학습하는 프로젝트입니다. `todo-in-memory`는 메모리 기반 구현이고, `todo-mysql`은 JPA·MySQL 영속성과 보안·통합 테스트까지 확장한 단계이며, `minilog-jpa`는 다중 엔티티 기반의 Minilog API 서버, `minilog-jpa-with-auth`는 Spring Security와 JWT 인증·인가로 확장하는 단계입니다.
+Spring Boot와 Java로 REST·GraphQL API를 구현하며 저장 방식의 발전 과정, 다중 엔티티 설계, 인증·인가(Spring Security · JWT · OAuth2), 실무형 Git 운영 흐름을 함께 학습하는 프로젝트입니다. `todo-in-memory`는 메모리 기반 구현이고, `todo-mysql`은 JPA·MySQL 영속성과 보안·통합 테스트까지 확장한 단계이며, `minilog-jpa`는 다중 엔티티 기반의 Minilog API 서버, `minilog-jpa-with-auth`는 Spring Security·JWT·OAuth2 소셜 로그인(구글·카카오·네이버) 인증·인가 단계, `minilog-graphql`은 Spring for GraphQL 확장 단계입니다.
 
 ## 구현 단계 및 현재 진행 과정
 
@@ -9,20 +9,23 @@ Spring Boot와 Java로 REST API를 구현하며 저장 방식의 발전 과정, 
 | 1단계 | `todo-in-memory` | `/api/todos/v1` | `HashMap` 인메모리 저장소, 단일 `Todo` 모델 | `@WebMvcTest` + 인메모리 단위 테스트 | 완료 |
 | 2단계 | `todo-mysql` | `/api/todos/v2` | Spring Data JPA + MySQL 8, `Entity`/`DTO`/`Mapper` 분리, `@Transactional` | Spring Security(HTTP Basic, `ROLE_USER`), 인증·CSRF MockMvc 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 | 완료 |
 | 3단계 | `minilog-jpa` | `/api/v1/{user,article,follow,feed}` | Spring Data JPA + MySQL 8, 다중 엔티티(`User`/`Article`/`Follow`), JPA Auditing, JPQL 피드 조회, `GlobalExceptionHandler` | `.env` 시크릿 분리, `@WebMvcTest`·Mockito 단위 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 (54개) | 완료 |
-| 4단계 | `minilog-jpa-with-auth` | `/api/v1/...` (v2 인증 확장 예정) | `minilog-jpa` 기반 확장, Spring Security + JWT(`jjwt 0.12.6`) | `.env`(`DB_PASSWORD`, `JWT_SECRET`) 분리, 보안·JWT 구현 진행 중 | 진행 중 |
+| 4단계 | `minilog-jpa-with-auth` | `/api/v2/{auth,user,article,follow,feed}`, `/oauth2/**` | `minilog-jpa` 기반 확장, Spring Security + JWT(`jjwt 0.12.6`) + OAuth2(Google·Kakao·Naver) | `.env`(`DB_PASSWORD`, `JWT_SECRET`, OAuth2 키) 분리, 권한별 인가·OAuth2 단위 테스트 + Testcontainers 통합 테스트 (68개) | 완료 |
+| 5단계 | `minilog-graphql` | `/graphql`, `/graphiql`, `/api/v2/...` | `minilog-jpa-with-auth` 기반 확장, Spring for GraphQL(`schema.graphqls`, Query/Mutation, Extended Scalars) | `MinilogGraphQLExceptionResolver`, `deleteUser` `ROLE_ADMIN` 인가, `@GraphQlTest` 14건 포함 총 82개 테스트 | 완료 |
 
 - `todo-in-memory`: 해시 테이블과 리스트를 사용하는 인메모리 저장소입니다. 서버를 재시작하면 데이터가 유실됩니다.
 - `todo-mysql`: 인메모리 초안에서 출발해 JPA 엔티티(`Todo`), `TodoRepository`, 요청/응답 DTO(`TodoRequestDto`, `TodoResponseDto`), `EntityDtoMapper`, HTTP Basic 인증(`SecurityConfig`, `TodoAuthProperties`), Testcontainers 기반 통합 테스트로 발전시킨 단계입니다. `todo-in-memory`와 나란히 두어 저장 방식의 차이를 비교합니다.
 - `minilog-jpa`: 사용자(`User`), 게시글(`Article`), 팔로우(`Follow`)와 피드(`FeedController`), 전역 예외 처리(`GlobalExceptionHandler`), JPA Auditing(`@EnableJpaAuditing`)으로 확장한 3단계 모듈입니다. `.env` 시크릿 분리, Testcontainers(`1.21.4` BOM 통일), 컨트롤러·서비스·통합 테스트 54개까지 구현 및 검증을 완료했습니다.
-- `minilog-jpa-with-auth`: `minilog-jpa`를 기반으로 Spring Security와 JWT(`jjwt 0.12.6`) 인증·인가를 추가하는 4단계 모듈입니다. 현재 스캐폴딩, `.env`(`JWT_SECRET`) 시크릿 분리 및 초기 의존성 구성을 마쳤으며 보안·인증 구현을 진행 중입니다.
+- `minilog-jpa-with-auth`: `minilog-jpa`를 기반으로 Spring Security, JWT(`jjwt 0.12.6`), 구글·카카오·네이버 OAuth2 소셜 로그인 및 역할(`ROLE_ADMIN`/`ROLE_AUTHOR`) 기반 인가를 구현한 4단계 모듈입니다. 총 68개 테스트 검증을 완료했습니다.
+- `minilog-graphql`: `minilog-jpa-with-auth`를 기반으로 Spring for GraphQL(`schema.graphqls`, `GraphQLQueryController`, `GraphQLMutationController`, `MinilogGraphQLExceptionResolver`, `ExtendedScalars`)을 추가한 5단계 모듈입니다. 레거시 `graphql-java-kickstart` 의존성을 제거하고 `@GraphQlTest` 14건을 포함한 총 82개 테스트 검증을 완료했습니다.
 
 ## 기술 스택
 
 - Java 21
 - Spring Boot 3.3.1
 - Spring Data JPA / MySQL 8 (`mysql-connector-j`)
-- Spring Security (HTTP Basic, BCrypt — `todo-mysql` / JWT `jjwt 0.12.6` — `minilog-jpa-with-auth`)
-- Gradle Wrapper 8.8 / Spotless (Google Java Format)
+- Spring Security (HTTP Basic, BCrypt — `todo-mysql` / JWT `jjwt 0.12.6` + OAuth2 Client — `minilog-jpa-with-auth`, `minilog-graphql`)
+- Spring for GraphQL / GraphQL Java Extended Scalars (`minilog-graphql`)
+- Gradle Wrapper 8.8 / Spotless (Google Java Format AOSP)
 - Springdoc OpenAPI (Swagger UI)
 - JUnit 5 / Testcontainers (`mysql:8.0.32`)
 
@@ -68,19 +71,32 @@ cp .env.example .env
 - `.env`는 Git에서 제외되며, `application.properties`는 환경 변수 또는 로컬 `.env` 파일에서 DB 설정을 읽습니다.
 - `minilog-jpa`의 초기 빌드·의존성 호환성 및 보안 설정 내역은 [docs/minilog-jpa-setup.md](docs/minilog-jpa-setup.md)를 참고하세요.
 
-### 4) `minilog-jpa-with-auth` (진행 중)
+### 4) `minilog-jpa-with-auth`
 
-`minilog-jpa`와 동일한 MySQL 서버(`localhost:3307`, `minilog_db`)를 사용하며, JWT 서명용 비밀키(`JWT_SECRET`) 설정이 추가로 필요합니다.
+`minilog-jpa`와 동일한 MySQL 서버(`localhost:3307`, `minilog_db`)를 사용하며, JWT 서명용 비밀키(`JWT_SECRET`)와 OAuth2 클라이언트 키(선택) 설정이 필요합니다.
 
 ```bash
 cd minilog-jpa-with-auth
 cp .env.example .env
-# .env의 DB_PASSWORD와 JWT_SECRET을 로컬 값으로 설정
+# .env의 DB_PASSWORD, JWT_SECRET 및 사용할 OAuth2 키를 로컬 값으로 설정
 ./gradlew bootRun
 ```
 
+- `/api/v2/auth/login`으로 JWT를 발급받거나 `/oauth2/authorization/{google|kakao|naver}` 소셜 로그인으로 JWT를 발급받을 수 있습니다.
 - 로컬 개발에서는 `.env` 파일을 사용하고, 운영·배포 환경에서는 코드 수정 없이 OS 환경 변수(GitHub Actions Secrets, AWS SSM Parameter Store 등) 또는 시크릿 매니저로 주입하는 구조를 따릅니다.
-- 상세한 보안·JWT 구현 방침은 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를 참고하세요.
+
+### 5) `minilog-graphql`
+
+`minilog-jpa-with-auth`와 동일한 MySQL 서버 및 `.env` 구성을 사용하며, GraphQL 엔드포인트(`/graphql`)와 GraphiQL 콘솔(`/graphiql`)을 제공합니다.
+
+```bash
+cd minilog-graphql
+cp .env.example .env
+# .env의 DB_PASSWORD, JWT_SECRET 등을 로컬 값으로 설정
+./gradlew bootRun
+```
+
+- 상세한 보안·리팩터링 백로그는 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를 참고하세요.
 
 ## 테스트 및 검증
 
@@ -89,17 +105,25 @@ cp .env.example .env
 cd todo-in-memory
 ./gradlew check
 
-# 2단계: todo-mysql 검증 (Docker 실행 필요 — Testcontainers가 MySQL 8.0.32 컨테이너를 자동 기동)
+# 2단계: todo-mysql 검증 (Docker 실행 필요 — Testcontainers MySQL 8.0.32 자동 기동)
 cd ../todo-mysql
 ./gradlew check
 
-# 3단계: minilog-jpa 검증 (Docker 실행 필요 — Testcontainers MySQL 8.0.32 자동 기동, 54개 테스트)
+# 3단계: minilog-jpa 검증 (Docker 실행 필요 — 54개 테스트)
 cd ../minilog-jpa
+./gradlew check
+
+# 4단계: minilog-jpa-with-auth 검증 (Docker 실행 필요 — 68개 테스트)
+cd ../minilog-jpa-with-auth
+./gradlew check
+
+# 5단계: minilog-graphql 검증 (Docker 실행 필요 — 82개 테스트)
+cd ../minilog-graphql
 ./gradlew check
 ```
 
-- `todo-mysql`과 `minilog-jpa`의 통합 테스트는 Testcontainers를 사용하므로 로컬 MySQL이나 `.env` 파일 없이도 Docker 환경에서 독립적으로 검증할 수 있습니다.
-- GitHub Actions는 Java 21 환경에서 완료된 모듈(`todo-in-memory`, `todo-mysql`, `minilog-jpa`)의 `./gradlew check --no-daemon`을 병렬로 실행합니다.
+- `todo-mysql`, `minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`의 통합 테스트는 Testcontainers를 사용하므로 로컬 MySQL이나 `.env` 파일 없이도 Docker 환경에서 독립적으로 검증할 수 있습니다.
+- GitHub Actions는 Java 21 환경에서 완료된 5개 모듈(`todo-in-memory`, `todo-mysql`, `minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`)의 `./gradlew check --no-daemon`을 병렬로 실행합니다.
 
 ## 프로젝트 구조
 
@@ -170,10 +194,39 @@ cd ../minilog-jpa
 │       │   ├── entity/
 │       │   ├── exception/
 │       │   ├── repository/
+│       │   ├── security/
+│       │   │   └── oauth2/
 │       │   ├── service/
 │       │   └── util/
 │       └── test/java/com/asdf/minilog/
 │           ├── controller/
+│           ├── security/oauth2/
+│           └── service/
+├── minilog-graphql/
+│   ├── .env.example
+│   ├── build.gradle
+│   ├── gradle/wrapper/
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/asdf/minilog/
+│       │   │   ├── config/
+│       │   │   ├── controller/
+│       │   │   ├── dto/
+│       │   │   ├── entity/
+│       │   │   ├── exception/
+│       │   │   ├── graphql/
+│       │   │   │   ├── input/
+│       │   │   │   └── response/
+│       │   │   ├── repository/
+│       │   │   ├── security/
+│       │   │   │   └── oauth2/
+│       │   │   ├── service/
+│       │   │   └── util/
+│       │   └── resources/graphql/schema.graphqls
+│       └── test/java/com/asdf/minilog/
+│           ├── controller/
+│           ├── graphql/
+│           ├── security/oauth2/
 │           └── service/
 ├── CONTRIBUTING.md
 └── README.md

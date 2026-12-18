@@ -109,6 +109,21 @@ public class TodoControllerTests {
 
     @Test
     @WithMockUser(roles = "USER")
+    public void testCreateTodoBlankTitleReturnsProblemDetailBadRequest() throws Exception {
+        mockMvc.perform(
+                        post("/api/todos/v2")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"title\": \"\", \"description\": \"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Failed"))
+                .andExpect(jsonPath("$.status").value(400));
+
+        verify(todoService, never()).save(any(TodoRequestDto.class));
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
     public void testUpdateTodo() throws Exception {
         TodoResponseDto existingTodo =
                 new TodoResponseDto(1L, "Existing Todo", "Description", false);

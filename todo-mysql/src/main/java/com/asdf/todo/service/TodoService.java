@@ -41,11 +41,18 @@ public class TodoService {
 
     @Transactional
     public TodoResponseDto update(Long id, TodoRequestDto todoRequestDto) {
-        Todo todo = EntityDtoMapper.toEntity(todoRequestDto);
-        todo.setId(id);
-
-        Todo updatedTodo = todoRepository.save(todo);
-        return EntityDtoMapper.toDto(updatedTodo);
+        Todo todo =
+                todoRepository
+                        .findById(id)
+                        .orElseThrow(
+                                () ->
+                                        new IllegalArgumentException(
+                                                String.format("해당 아이디(%d)의 할 일을 찾을 수 없습니다.", id)));
+        todo.update(
+                todoRequestDto.getTitle(),
+                todoRequestDto.getDescription(),
+                todoRequestDto.isCompleted());
+        return EntityDtoMapper.toDto(todo);
     }
 
     @Transactional

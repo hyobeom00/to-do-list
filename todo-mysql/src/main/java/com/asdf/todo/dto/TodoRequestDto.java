@@ -1,14 +1,18 @@
 package com.asdf.todo.dto;
 
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.NonNull;
 
 @Data
 @NoArgsConstructor
 public class TodoRequestDto {
-    @NonNull private String title;
-    @NonNull private String description;
+    @NotBlank(message = "제목은 필수입니다.")
+    private String title;
+
+    @NotBlank(message = "설명은 필수입니다.")
+    private String description;
+
     private boolean completed = false;
 
     public TodoRequestDto(String title, String description, boolean completed) {

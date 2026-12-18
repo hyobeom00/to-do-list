@@ -6,19 +6,19 @@ import com.asdf.todo.service.TodoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/todos/v2")
 public class TodoController {
-    @Autowired
-    private TodoService
-            todoService; // 필드 의존성 주입은 생성자 의존성 주입보다 테스트가 어렵고, 불변성 보장이 어렵다. 그리고 객체사이의 순환 의존성도 발견하기
+    private final TodoService todoService;
 
-    // 어렵게 만든다.
+    public TodoController(TodoService todoService) {
+        this.todoService = todoService;
+    }
 
     @GetMapping // 읽기
     @Operation(summary = "전체 작업 조회", description = "전체 작업 조회")
@@ -51,7 +51,7 @@ public class TodoController {
     @PostMapping // 생성
     @Operation(summary = "작업 생성", description = "새로운 작업 생성")
     @ApiResponses({@ApiResponse(responseCode = "201", description = "생성됨")})
-    public ResponseEntity<TodoResponseDto> createTodo(@RequestBody TodoRequestDto todo) {
+    public ResponseEntity<TodoResponseDto> createTodo(@Valid @RequestBody TodoRequestDto todo) {
         return ResponseEntity.status(201).body(todoService.save(todo));
     }
 
@@ -62,7 +62,7 @@ public class TodoController {
         @ApiResponse(responseCode = "404", description = "작업 없음")
     })
     public ResponseEntity<TodoResponseDto> updateTodo(
-            @PathVariable Long id, @RequestBody TodoRequestDto todo) {
+            @PathVariable Long id, @Valid @RequestBody TodoRequestDto todo) {
         TodoResponseDto existingTodo = todoService.findById(id);
         if (existingTodo == null) {
             return ResponseEntity.notFound().build();

@@ -1,11 +1,13 @@
 package com.asdf.todo.config;
 
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -18,17 +20,23 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @EnableConfigurationProperties(TodoAuthProperties.class)
 public class SecurityConfig {
-    // 요청별 인증·인가 규칙과 HTTP Basic 인증을 설정한다.
+    @Value("${springdoc.swagger-ui.enabled:true}")
+    private boolean swaggerUiEnabled;
+
+    // 요청별 인증·인가 규칙과 HTTP Basic 인증(Stateless)을 설정한다.
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http.authorizeHttpRequests(
-                        requests ->
-                                requests.requestMatchers("/api/todos/v2/**")
-                                        // 이 경로에는 ROLE_USER 권한이 있는 사용자만 접근할 수 있다.
-                                        .hasRole("USER")
-                                        // 위 경로 외의 모든 요청도 로그인(인증)이 필요하다.
-                                        .anyRequest()
-                                        .authenticated())
+        return http.sessionManagement(
+                        session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(
+                        requests -> {
+                            requests.requestMatchers("/api/todos/v2/**").hasRole("USER");
+                            if (swaggerUiEnabled) {
+                                requests.requestMatchers("/swagger-ui/**", "/v3/api-docs/**")
+                                        .authenticated();
+                            }
+                            requests.anyRequest().authenticated();
+                        })
                 // 클라이언트가 HTTP Basic 방식으로 사용자명과 비밀번호를 보내도록 한다.
                 .httpBasic(Customizer.withDefaults())
                 .build();

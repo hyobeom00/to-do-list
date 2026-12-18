@@ -139,6 +139,12 @@ cd ../minilog-graphql
 ├── docs/
 │   ├── REFACTORING_ROADMAP.md
 │   ├── git-workflow.md
+│   ├── learning-guide/
+│   │   ├── 01-spring-boot-basics-and-jpa.md
+│   │   ├── 02-minilog-jpa-entities.md
+│   │   ├── 03-security-jwt-and-oauth2.md
+│   │   ├── 04-spring-for-graphql.md
+│   │   └── 05-refactoring-deep-dive.md
 │   ├── minilog-jpa-setup.md
 │   └── minilog-security-and-integrity.md
 ├── todo-in-memory/
@@ -269,11 +275,11 @@ git fetch origin main:main
 git branch -d feat/<branch-name>
 ```
 
-`dev`를 처음 원격에 푸시할 때는 `git push -u origin dev`로 upstream을 설정하고, 이후에는 `git push`를 사용합니다. 상세한 커밋 메시지 규칙, PR 체크리스트, `main` Ruleset 설정은 [CONTRIBUTING.md](CONTRIBUTING.md)를, 실무 Git 명령어 및 충돌 대응 가이드는 [docs/git-workflow.md](docs/git-workflow.md)를, 교재 대비 후속 리팩터링 및 보안 학습 백로그는 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를, 3단계 초기 설정 기록은 [docs/minilog-jpa-setup.md](docs/minilog-jpa-setup.md)를, `minilog-*` 보안·JPA·데이터 무결성 보강 기록은 [docs/minilog-security-and-integrity.md](docs/minilog-security-and-integrity.md)를 참고하세요. 프로젝트 전용 커스텀 AI 스킬은 [.agents/skills/](.agents/skills/module-verify-and-pr/SKILL.md)에서 팀 공유용으로 관리합니다.
+`dev`를 처음 원격에 푸시할 때는 `git push -u origin dev`로 upstream을 설정하고, 이후에는 `git push`를 사용합니다. 상세한 커밋 메시지 규칙, PR 체크리스트, `main` Ruleset 설정은 [CONTRIBUTING.md](CONTRIBUTING.md)를, 실무 Git 명령어 및 충돌 대응 가이드는 [docs/git-workflow.md](docs/git-workflow.md)를, 교재 대비 후속 리팩터링 및 보안 학습 백로그는 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를, 3단계 초기 설정 기록은 [docs/minilog-jpa-setup.md](docs/minilog-jpa-setup.md)를, `minilog-*` 보안·JPA·데이터 무결성 보강 기록은 [docs/minilog-security-and-integrity.md](docs/minilog-security-and-integrity.md)를, 입문자용 단계별 학습 가이드는 [docs/learning-guide/](docs/learning-guide/01-spring-boot-basics-and-jpa.md)를 참고하세요. 프로젝트 전용 커스텀 AI 스킬은 [.agents/skills/](.agents/skills/module-verify-and-pr/SKILL.md)에서 팀 공유용으로 관리합니다.
 
 ## 출처 및 참고 자료
 
 - **도서**: 『스프링 부트 개발자 온보딩 가이드』 (박상현 저)
 - **공식 예제 저장소**: [sean-lab/eog-springboot3-public](https://github.com/sean-lab/eog-springboot3-public)
 
-이 저장소는 위 도서의 예제 구조를 참고하여 개인 학습 목적으로 구현한 프로젝트입니다. 기본 예제 코드의 저작권은 원저자 및 출판사에 있으며, 시크릿 분리(`.env`), Spring Security(HTTP Basic), Testcontainers 독립 테스트, Git 협업 규칙(Ruleset/PR/CI) 등은 학습 과정에서 직접 보완·확장했습니다.
+이 저장소는 위 도서의 예제 구조를 참고하여 개인 학습 목적으로 구현한 프로젝트입니다. 기본 예제 코드의 저작권은 원저자 및 출판사에 있으며, 시크릿 분리(`.env`), Spring Security(HTTP Basic · JWT · OAuth2), Bean Validation(`@Valid`), `prod` 프로파일 분리, Testcontainers 독립 테스트, Git 협업 규칙(Ruleset/PR/CI) 등은 학습 과정에서 직접 보완·확장했습니다.

@@ -7,12 +7,14 @@
 
 ## 0. 시작 전 필수 준비 — AWS 과금 사고 예방
 
-AWS 실습에서 가장 중요한 첫 단계는 **예산 알림 설정**입니다.
-1. AWS 콘솔 우측 상단 리전을 **`아시아 태평양(서울) ap-northeast-2`**로 고정합니다.
-2. **AWS Billing and Cost Management → Budgets(예산) → Create budget**:
-   - 유형: `Zero spend budget`(프리티어 초과 즉시 알림) 또는 월 `$5` 비용 예산 생성
-   - 내 이메일 등록 → 의도치 않은 요금이 발생하면 즉시 메일로 경고를 받을 수 있습니다.
-3. 모든 실습이 끝나면 반드시 **4장(리소스 정리 체크리스트)**대로 사용하지 않는 리소스를 삭제합니다.
+AWS 실습에서 가장 중요한 첫 단계는 **예산 알림과 비용 규칙 확인**입니다.
+1. AWS 콘솔 우측 상단에서 실습에 사용할 리전(예: 서울 `ap-northeast-2` 또는 시드니 `ap-southeast-2`)을 하나로 고정합니다.
+2. **AWS Billing and Cost Management → Free Tier / Budgets(예산)**:
+   - 신규 AWS Free 계정 플랜은 크레딧(6개월 또는 크레딧 소진 시까지) 기반으로 동작하며, 유료 플랜으로 업그레이드하기 전에는 요금이 청구되지 않습니다.
+   - **Zero spend budget(제로 지출 예산)**을 만들어 이메일 알림을 등록합니다.
+3. **비용 주의사항**:
+   - **탄력적 IP(Elastic IP)**는 사용 중이든 유휴 상태든 요금이 부과되므로 이번 실습에서는 할당하지 않습니다.
+   - 인스턴스를 **중지(Stop)**해도 EBS 볼륨 요금은 남습니다. 학습이 끝나면 반드시 **4장(리소스 정리 체크리스트)**대로 **종료(Terminate)**합니다.
 
 ---
 
@@ -41,18 +43,22 @@ AWS 실습에서 가장 중요한 첫 단계는 **예산 알림 설정**입니�
        └─ minilog-graphql-app (Spring Boot 3.5.16, 8080, non-root appuser)
 ```
 
-### 2-1. EC2 인스턴스 생성 (AWS 콘솔)
-1. **EC2 → 인스턴스 → 인스턴스 시작** 클릭.
-2. **이름**: `minilog-ec2`
-3. **AMI(OS)**: `Ubuntu Server 24.04 LTS (HVM)` (64비트 x86, 프리티어 사용 가능)
-4. **인스턴스 유형**: `t3.micro` 또는 `t2.micro` (프리티어 대상, 1GB RAM)
-5. **키 페어(로그인)**: 새 키 페어 생성 → 이름 `minilog-key`, 유형 `RSA`, 형식 `.pem` → 다운로드 후 안전한 폴더(예: `~/.ssh/minilog-key.pem`)에 보관.
-6. **네트워크 설정(보안 그룹)**:
-   - SSH (`22`): **내 IP**로만 제한 (전 세계 `0.0.0.0/0` 오픈 금지!)
-   - 사용자 지정 TCP (`8080`): `0.0.0.0/0` (초기 테스트용; 추후 Nginx/Caddy HTTPS 적용 후 닫음)
-   - HTTP (`80`), HTTPS (`443`): 추후 도메인·HTTPS 연결 시 허용
-7. **스토리지 구성**: 기본 8GB 대신 **`20 GiB` (gp3)** 권장 (Docker 이미지 + Gradle 빌드 캐시 공간 확보, 프리티어 EBS 30GB 이내 무료).
-8. **인스턴스 시작** 클릭 → 상태가 `실행 중`이 되면 **퍼블릭 IPv4 주소**를 복사합니다.
+### 2-1. 전용 보안 그룹 및 EC2 인스턴스 생성 (AWS 콘솔)
+1. **EC2 → 보안 그룹 → 보안 그룹 생성** (기본 `default` 보안 그룹은 사용하지 않음):
+   - 이름: `minilog-sg`
+   - 인바운드 규칙:
+     - SSH (`22`): 소스 **내 IP** (전 세계 `0.0.0.0/0` 오픈 금지!)
+     - 사용자 지정 TCP (`8080`): 소스 **내 IP** (HTTP 평문 테스트 중 외부 노출 차단)
+   - *(참고: 인터넷 환경에 따라 내 IP가 바뀌면 SSH/8080 타임아웃이 발생할 수 있으므로, 그때 이 규칙의 IP만 갱신하면 됩니다.)*
+2. **EC2 → 인스턴스 → 인스턴스 시작** 클릭:
+   - **이름**: `minilog-ec2`
+   - **AMI(OS)**: `Ubuntu Server 24.04 LTS (HVM)` (프리티어 사용 가능 표시 확인)
+   - **인스턴스 유형**: **`t3.micro`** (무료 대상 확인, 1GB RAM)
+   - **키 페어(로그인)**: 새 키 페어 생성 → 이름 `minilog-key`, 유형 `RSA`, 형식 `.pem` → `~/.ssh/`에 보관(Git 저장소 안에는 절대 두지 않음)
+   - **네트워크 설정**: 기존 보안 그룹 선택 → **`minilog-sg`**, 퍼블릭 IP 자동 할당 `사용`
+   - **스토리지 구성**: `20 GiB` (`gp3`), **암호화 사용 체크**
+   - **고급 세부 정보 → 메타데이터 버전**: **`V2 전용(토큰 필수)` (IMDSv2)** *(SSRF 공격으로 임시 자격 증명이 탈취되는 것을 막는 실무 필수 보안 설정)*
+3. 요약 패널에서 프리티어 사용 가능 표시를 확인한 뒤 **인스턴스 시작** 클릭 → 상태가 `실행 중`이 되면 **퍼블릭 IPv4 주소**를 복사합니다.
 
 ### 2-2. SSH 접속 및 Swap 메모리 2GB 설정 (매우 중요!)
 > `t2.micro`/`t3.micro`는 RAM이 1GB뿐이라, Docker 안에서 `./gradlew bootJar`를 돌리면 메모리 부족(OOM)으로 서버가 멈출 수 있습니다. **Swap 2GB**를 먼저 만들어 두면 안정적으로 빌드됩니다.
@@ -95,6 +101,7 @@ docker compose version
 git clone https://github.com/hyobeom00/to-do-list.git
 cd to-do-list/minilog-graphql-with-docker
 cp .env.example .env
+chmod 600 .env          # 소유자 본인만 읽고 쓸 수 있도록 권한 제한
 
 # 256비트(32바이트) 안전한 무작위 JWT_SECRET 생성 (출력값을 복사해 .env에 넣기)
 openssl rand -base64 32
@@ -169,9 +176,10 @@ curl -i http://<EC2-퍼블릭-IP>:8080/swagger-ui/index.html
    │  └─ VPC Connector ─▶ [Amazon RDS (MySQL 8.0, minilog_db)]
 ```
 
-### 3-1. Amazon RDS (MySQL 8.0) 생성
+### 3-1. Amazon RDS (MySQL 8.4 LTS) 생성
 1. **RDS → 데이터베이스 → 데이터베이스 생성**
-2. **엔진**: `MySQL` (8.0.x), **템플릿**: `프리티어` (`db.t3.micro` 또는 `db.t4g.micro`)
+2. **엔진**: `MySQL` **`8.4.x` (MySQL 8.4 LTS)**, **템플릿**: `프리티어` (`db.t3.micro` 또는 `db.t4g.micro`)
+   - *(주의: MySQL 8.0은 2026년 7월 31일 RDS 표준 지원이 종료되어 유료 Extended Support가 필요하므로 반드시 **8.4 LTS**를 선택합니다. Spring Boot 3.5.16 및 Flyway와 100% 호환됩니다.)*
 3. **자격 증명**: 마스터 사용자 이름(`minilog_user`), 강력한 마스터 비밀번호 설정.
 4. **연결**: 퍼블릭 액세스 `아니요`(권장 — App Runner VPC Connector로 내부 연결), 기본 VPC 및 전용 보안 그룹(`minilog-rds-sg`, 인바운드 `3306`은 앱 보안 그룹에서만 허용).
 5. **추가 구성 → 초기 데이터베이스 이름**: **`minilog_db`** (반드시 입력! 그래야 Flyway가 바로 `V1__init_minilog_schema.sql`을 실행합니다).

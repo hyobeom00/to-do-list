@@ -13,7 +13,7 @@
 | 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 완료 (시크릿 분리·테스트 보강) |
 | 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`ADMIN`/`AUTHOR`), OAuth2(Google·Kakao·Naver) | 완료 (시크릿 분리·`jjwt 0.12.6`·Refresh Token/로그아웃·OAuth2 Stateless·테스트 93개 통과) |
 | 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 완료 (레거시 의존성 제거·Refresh Token/로그아웃·OAuth2 Stateless·테스트 108개 통과) |
-| 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), `Dockerfile` 컨테이너화 | 예정 |
+| 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), 멀티 스테이지 + non-root `Dockerfile`, `docker-compose.yml` | 완료 (Spring Boot `3.5.16`·테스트 108개 + Docker 이미지 빌드·`appuser` 검증 통과) |
 
 ## 2. 교재 대비 선행 개선 완료 항목 (`todo-mysql`)
 
@@ -29,7 +29,7 @@
 ## 3. `todo-mysql` 후속 리팩터링 백로그
 
 ### 3-1. 의존성 및 보안 패치 최신화
-- [ ] **Spring Boot 버전 업그레이드**: [`build.gradle`](../todo-mysql/build.gradle)의 `3.3.1`은 구 패치 버전이므로 최신 지원 버전과 호환 `springdoc-openapi`로 업그레이드하며 CVE 대응 연습
+- [x] **Spring Boot 버전 업그레이드**: 전 5개 모듈을 Spring Boot `3.3.1` → **`3.5.16`**(3.5.x 최종 OSS 보안 패치 버전) + 호환 `springdoc-openapi-starter-webmvc-ui:2.10.2`로 업그레이드 완료 (`minilog-graphql`은 BOM 관리 `graphql-java` + `extended-scalars:24.0` 정렬, `todo-mysql` `@MockBean` → `@MockitoBean` 전환)
 - [x] **Lombok 스코프 정리**: [`build.gradle`](../todo-mysql/build.gradle)의 `implementation 'org.projectlombok:lombok'` → `compileOnly`/`testCompileOnly`로 변경 및 `test` 태스크/`spotlessCheck` 순서 교정 완료
 
 ### 3-2. 입력값 검증 및 전역 예외 처리
@@ -73,9 +73,9 @@
     - 양방향 엔티티(`User`, `Article`, `Follow`)의 Lombok `@Data` 제거 (`@Getter`/`@Setter`/`@EqualsAndHashCode(of = "id")`/`@ToString(exclude = ...)` 적용)
     - `Follow` 연관 `User` 삭제 시 `Follow` 선삭제 처리, 중복 팔로우 및 `updateUser` 중복 `username` 사전 검증(400) 추가
     - `GlobalExceptionHandler`의 `AccessDeniedException` 403 처리 및 500 내부 예외 메시지 은닉 적용
-- [x] **프로덕션 노출 설정 분리** (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql` 완료 / `minilog-graphql-with-docker` 예정)
-  - `application-prod.properties`로 `spring.graphql.graphiql.enabled=false`, `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.show-sql=false`, `springdoc.swagger-ui.enabled=false` 격리 완료
-- [x] **GraphQL 의존성 충돌 제거** (`minilog-graphql`)
+- [x] **프로덕션 노출 설정 분리** (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`, `minilog-graphql-with-docker` 전체 완료)
+  - `application-dev.properties` / `application-prod.properties`로 `spring.graphql.graphiql.enabled=false`, `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.show-sql=false`, `springdoc.swagger-ui.enabled=false` 격리 완료
+- [x] **GraphQL 의존성 충돌 제거** (`minilog-graphql`, `minilog-graphql-with-docker`)
   - `spring-boot-starter-graphql`과 구버전 `com.graphql-java-kickstart:11.1.0` 혼용 제거 및 Spring Boot 공식 GraphQL 스타터 기준으로 정리 완료
-- [ ] **Docker 이미지 보안·경량화** (`minilog-graphql-with-docker`)
-  - 지원 종료된 `FROM openjdk:21-jdk-slim` + `root` 실행 대신 `eclipse-temurin:21-jre-alpine` 기반 **멀티 스테이지 빌드 + non-root 유저**로 작성
+- [x] **Docker 이미지 보안·경량화** (`minilog-graphql-with-docker`)
+  - 지원 종료된 `FROM openjdk:21-jdk-slim` + `root` 실행 대신 `eclipse-temurin:21-jdk-alpine` → `eclipse-temurin:21-jre-alpine` 기반 **멀티 스테이지 빌드 + non-root 유저(`appuser`)** `Dockerfile`, `.dockerignore`, `docker-compose.yml` 구현 및 검증 완료

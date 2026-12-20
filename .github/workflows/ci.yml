@@ -23,6 +23,7 @@ jobs:
           - minilog-jpa
           - minilog-jpa-with-auth
           - minilog-graphql
+          - minilog-graphql-with-docker
     defaults:
       run:
         working-directory: ${{ matrix.module }}

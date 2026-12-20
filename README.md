@@ -11,23 +11,26 @@ Spring Boot와 Java로 REST·GraphQL API를 구현하며 저장 방식의 발전
 | 3단계 | `minilog-jpa` | `/api/v1/{user,article,follow,feed}` | Spring Data JPA + MySQL 8, 다중 엔티티(`User`/`Article`/`Follow`), JPA Auditing, JPQL 피드 조회, `GlobalExceptionHandler` | `.env` 시크릿 분리, `@WebMvcTest`·Mockito 단위 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 (54개) | 완료 |
 | 4단계 | `minilog-jpa-with-auth` | `/api/v2/{auth,user,article,follow,feed}`, `/oauth2/**` | `minilog-jpa` 기반 확장, Spring Security + JWT(`jjwt 0.12.6`, Refresh/로그아웃) + OAuth2(Google·Kakao·Naver, `STATELESS`) | `.env`(`DB_PASSWORD`, `JWT_SECRET`, OAuth2 키) 분리, 권한별 인가·JWT/Refresh/OAuth2/IDOR 테스트 + Testcontainers 통합 테스트 (93개) | 완료 |
 | 5단계 | `minilog-graphql` | `/graphql`, `/graphiql`, `/api/v2/...` | `minilog-jpa-with-auth` 기반 확장, Spring for GraphQL(`schema.graphqls`, Query/Mutation, Extended Scalars) | `MinilogGraphQLExceptionResolver`, `ROLE_ADMIN` 인가·IDOR·Refresh/로그아웃·`STATELESS`, `@GraphQlTest` 15건 포함 총 108개 테스트 | 완료 |
+| 6단계 | `minilog-graphql-with-docker` | `/graphql`, `/api/v2/...` | `minilog-graphql` 기반 확장, `dev`/`prod` 프로파일 분리, 멀티 스테이지 + non-root `Dockerfile`, `docker-compose.yml` | `eclipse-temurin:21-jre-alpine` + `appuser` 비권한 실행, `.dockerignore`, 108개 테스트 + Docker 빌드 검증 | 완료 |
 
 - `todo-in-memory`: 해시 테이블과 리스트를 사용하는 인메모리 저장소입니다. 서버를 재시작하면 데이터가 유실됩니다.
 - `todo-mysql`: 인메모리 초안에서 출발해 JPA 엔티티(`Todo`), `TodoRepository`, 요청/응답 DTO(`TodoRequestDto`, `TodoResponseDto`), `EntityDtoMapper`, HTTP Basic 인증(`SecurityConfig`, `TodoAuthProperties`), Testcontainers 기반 통합 테스트로 발전시킨 단계입니다. `todo-in-memory`와 나란히 두어 저장 방식의 차이를 비교합니다.
 - `minilog-jpa`: 사용자(`User`), 게시글(`Article`), 팔로우(`Follow`)와 피드(`FeedController`), 전역 예외 처리(`GlobalExceptionHandler`), JPA Auditing(`@EnableJpaAuditing`)으로 확장한 3단계 모듈입니다. `.env` 시크릿 분리, Testcontainers(`1.21.4` BOM 통일), 컨트롤러·서비스·통합 테스트 54개까지 구현 및 검증을 완료했습니다.
 - `minilog-jpa-with-auth`: `minilog-jpa`를 기반으로 Spring Security, JWT(`jjwt 0.12.6`, Refresh Token 회전·로그아웃 블랙리스트), 구글·카카오·네이버 OAuth2 소셜 로그인(`STATELESS`) 및 역할(`ROLE_ADMIN`/`ROLE_AUTHOR`) 기반 인가를 구현한 4단계 모듈입니다. 총 93개 테스트 검증을 완료했습니다.
 - `minilog-graphql`: `minilog-jpa-with-auth`를 기반으로 Spring for GraphQL(`schema.graphqls`, `GraphQLQueryController`, `GraphQLMutationController`, `MinilogGraphQLExceptionResolver`, `ExtendedScalars`)을 추가한 5단계 모듈입니다. 레거시 `graphql-java-kickstart` 의존성을 제거하고 `@GraphQlTest` 15건을 포함한 총 108개 테스트 검증을 완료했습니다.
+- `minilog-graphql-with-docker`: `minilog-graphql`을 컨테이너 배포용으로 완성한 6단계 모듈입니다. `eclipse-temurin:21-jdk-alpine` → `eclipse-temurin:21-jre-alpine` 멀티 스테이지 빌드, non-root(`appuser`) 실행, `dev`/`prod` 프로파일 분리, `docker-compose.yml`(MySQL 8.0.32 헬스체크 연동)까지 구현 및 검증을 완료했습니다.
 
 ## 기술 스택
 
 - Java 21
-- Spring Boot 3.3.1
+- Spring Boot 3.5.16
 - Spring Data JPA / MySQL 8 (`mysql-connector-j`) / Flyway (`todo-mysql`)
 - Spring Security (HTTP Basic, BCrypt — `todo-mysql` / JWT `jjwt 0.12.6` + OAuth2 Client — `minilog-jpa-with-auth`, `minilog-graphql`)
-- Spring for GraphQL / GraphQL Java Extended Scalars (`minilog-graphql`)
+- Spring for GraphQL / GraphQL Java Extended Scalars 24.0 (`minilog-graphql`)
 - Gradle Wrapper 8.8 / Spotless (Google Java Format AOSP)
-- Springdoc OpenAPI (Swagger UI)
+- Springdoc OpenAPI 2.10.2 (Swagger UI)
 - JUnit 5 / Testcontainers (`mysql:8.0.32`)
+- Docker (Multi-stage Alpine JRE + non-root) / Docker Compose (`minilog-graphql-with-docker`)
 
 ## 시작하기
 
@@ -98,6 +101,19 @@ cp .env.example .env
 
 - 상세한 보안·리팩터링 백로그는 [docs/REFACTORING_ROADMAP.md](docs/REFACTORING_ROADMAP.md)를 참고하세요.
 
+### 6) `minilog-graphql-with-docker`
+
+Docker Compose로 MySQL 8.0.32와 애플리케이션을 한 번에 기동할 수 있습니다.
+
+```bash
+cd minilog-graphql-with-docker
+cp .env.example .env
+# .env의 DB_PASSWORD, MYSQL_ROOT_PASSWORD, JWT_SECRET 등을 로컬 값으로 설정
+docker compose up --build
+```
+
+- 기본 `SPRING_PROFILES_ACTIVE=dev`로 기동되며, 운영 모드 검증 시 `.env`에서 `SPRING_PROFILES_ACTIVE=prod`로 전환하면 Swagger UI, GraphiQL, `ddl-auto=update`, `show-sql`이 모두 차단됩니다.
+
 ## 테스트 및 검증
 
 ```bash
@@ -120,10 +136,15 @@ cd ../minilog-jpa-with-auth
 # 5단계: minilog-graphql 검증 (Docker 실행 필요 — 108개 테스트)
 cd ../minilog-graphql
 ./gradlew check
+
+# 6단계: minilog-graphql-with-docker 검증 (Docker 실행 필요 — 108개 테스트 + Docker 이미지 빌드)
+cd ../minilog-graphql-with-docker
+./gradlew check
+docker build -t minilog-graphql-with-docker:local .
 ```
 
-- `todo-mysql`, `minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`의 통합 테스트는 Testcontainers를 사용하므로 로컬 MySQL이나 `.env` 파일 없이도 Docker 환경에서 독립적으로 검증할 수 있습니다.
-- GitHub Actions는 Java 21 환경에서 완료된 5개 모듈(`todo-in-memory`, `todo-mysql`, `minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`)의 `./gradlew check --no-daemon`을 병렬로 실행합니다.
+- `todo-mysql`, `minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`, `minilog-graphql-with-docker`의 통합 테스트는 Testcontainers를 사용하므로 로컬 MySQL이나 `.env` 파일 없이도 Docker 환경에서 독립적으로 검증할 수 있습니다.
+- GitHub Actions는 Java 21 환경에서 전체 6개 모듈의 `./gradlew check --no-daemon`을 병렬로 실행합니다.
 
 ## 프로젝트 구조
 
@@ -144,7 +165,8 @@ cd ../minilog-graphql
 │   │   ├── 02-minilog-jpa-entities.md
 │   │   ├── 03-security-jwt-and-oauth2.md
 │   │   ├── 04-spring-for-graphql.md
-│   │   └── 05-refactoring-deep-dive.md
+│   │   ├── 05-refactoring-deep-dive.md
+│   │   └── 06-docker-and-profiles.md
 │   ├── minilog-jpa-setup.md
 │   └── minilog-security-and-integrity.md
 ├── todo-in-memory/
@@ -235,6 +257,13 @@ cd ../minilog-graphql
 │           ├── graphql/
 │           ├── security/oauth2/
 │           └── service/
+├── minilog-graphql-with-docker/
+│   ├── .dockerignore
+│   ├── .env.example
+│   ├── Dockerfile
+│   ├── docker-compose.yml
+│   ├── build.gradle
+│   └── src/
 ├── CONTRIBUTING.md
 └── README.md
 ```

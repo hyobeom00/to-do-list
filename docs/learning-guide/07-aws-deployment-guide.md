@@ -263,3 +263,5 @@ curl -i http://<EC2-퍼블릭-IP>:8080/swagger-ui/index.html
 1. `t2.micro`/`t3.micro` EC2에서 Docker 빌드를 하기 전에 Swap 메모리를 설정하는 이유는 무엇인가요?
 2. `application-prod.properties`에 `server.forward-headers-strategy=framework`가 없으면 AWS ALB/App Runner 뒤에서 어떤 문제가 생기나요?
 3. 방안 A(EC2 + Docker Compose)와 방안 B(ECR + RDS + App Runner)의 가장 큰 운영상 차이는 무엇인가요?
+
+> **다음 편 보기**: 실제 AWS EC2(방안 A) 배포 과정에서 겪은 12가지 실전 오류와 해결 과정은 [8편. AWS EC2 실전 배포 트러블슈팅 완전 정복](08-ec2-deployment-troubleshooting.md)에 정리되어 있습니다.

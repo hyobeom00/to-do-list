@@ -1,6 +1,6 @@
 # Spring Boot API 학습 프로젝트 (Todo · Minilog)
 
-Spring Boot와 Java로 REST·GraphQL API를 구현하며 저장 방식의 발전 과정, 다중 엔티티 설계, 인증·인가(Spring Security · JWT · OAuth2), 실무형 Git 운영 흐름을 함께 학습하는 프로젝트입니다. `todo-in-memory`는 메모리 기반 구현이고, `todo-mysql`은 JPA·MySQL 영속성과 보안·통합 테스트까지 확장한 단계이며, `minilog-jpa`는 다중 엔티티 기반의 Minilog API 서버, `minilog-jpa-with-auth`는 Spring Security·JWT·OAuth2 소셜 로그인(구글·카카오·네이버) 인증·인가 단계, `minilog-graphql`은 Spring for GraphQL 확장 단계입니다.
+Spring Boot와 Java로 REST·GraphQL API를 구현하며 저장 방식의 발전 과정, 다중 엔티티 설계, 인증·인가(Spring Security · JWT · OAuth2), Docker 컨테이너화 및 AWS 클라우드 배포, 실무형 Git 운영 흐름을 함께 학습하는 프로젝트입니다. `todo-in-memory`는 메모리 기반 구현이고, `todo-mysql`은 JPA·MySQL 영속성과 보안·통합 테스트까지 확장한 단계이며, `minilog-jpa`는 다중 엔티티 기반의 Minilog API 서버, `minilog-jpa-with-auth`는 Spring Security·JWT·OAuth2 소셜 로그인(구글·카카오·네이버) 인증·인가 단계, `minilog-graphql`은 Spring for GraphQL 확장 단계, `minilog-graphql-with-docker`는 멀티 스테이지 Docker·Flyway·Actuator·AWS 배포 단계입니다.
 
 ## 구현 단계 및 현재 진행 과정
 
@@ -11,20 +11,21 @@ Spring Boot와 Java로 REST·GraphQL API를 구현하며 저장 방식의 발전
 | 3단계 | `minilog-jpa` | `/api/v1/{user,article,follow,feed}` | Spring Data JPA + MySQL 8, 다중 엔티티(`User`/`Article`/`Follow`), JPA Auditing, JPQL 피드 조회, `GlobalExceptionHandler` | `.env` 시크릿 분리, `@WebMvcTest`·Mockito 단위 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 (54개) | 완료 |
 | 4단계 | `minilog-jpa-with-auth` | `/api/v2/{auth,user,article,follow,feed}`, `/oauth2/**` | `minilog-jpa` 기반 확장, Spring Security + JWT(`jjwt 0.12.6`, Refresh/로그아웃) + OAuth2(Google·Kakao·Naver, `STATELESS`) | `.env`(`DB_PASSWORD`, `JWT_SECRET`, OAuth2 키) 분리, 권한별 인가·JWT/Refresh/OAuth2/IDOR 테스트 + Testcontainers 통합 테스트 (93개) | 완료 |
 | 5단계 | `minilog-graphql` | `/graphql`, `/graphiql`, `/api/v2/...` | `minilog-jpa-with-auth` 기반 확장, Spring for GraphQL(`schema.graphqls`, Query/Mutation, Extended Scalars) | `MinilogGraphQLExceptionResolver`, `ROLE_ADMIN` 인가·IDOR·Refresh/로그아웃·`STATELESS`, `@GraphQlTest` 15건 포함 총 108개 테스트 | 완료 |
-| 6단계 | `minilog-graphql-with-docker` | `/graphql`, `/api/v2/...` | `minilog-graphql` 기반 확장, `dev`/`prod` 프로파일 분리, 멀티 스테이지 + non-root `Dockerfile`, `docker-compose.yml` | `eclipse-temurin:21-jre-alpine` + `appuser` 비권한 실행, `.dockerignore`, 108개 테스트 + Docker 빌드 검증 | 완료 |
+| 6단계 | `minilog-graphql-with-docker` | `/graphql`, `/api/v2/...`, `/actuator/health` | `minilog-graphql` 기반 확장, `dev`/`prod` 프로파일 분리, Flyway(`V1__init_minilog_schema.sql`, `ddl-auto=validate`), 멀티 스테이지 + non-root `Dockerfile`, `docker-compose.yml` | `eclipse-temurin:21-jre-alpine` + `appuser` 비권한 실행, Actuator 헬스체크, `CORS_ALLOWED_ORIGINS`, 108개 테스트 + Docker 빌드 + AWS EC2(방안 A) 실전 배포 검증 | 완료 |
 
 - `todo-in-memory`: 해시 테이블과 리스트를 사용하는 인메모리 저장소입니다. 서버를 재시작하면 데이터가 유실됩니다.
 - `todo-mysql`: 인메모리 초안에서 출발해 JPA 엔티티(`Todo`), `TodoRepository`, 요청/응답 DTO(`TodoRequestDto`, `TodoResponseDto`), `EntityDtoMapper`, HTTP Basic 인증(`SecurityConfig`, `TodoAuthProperties`), Testcontainers 기반 통합 테스트로 발전시킨 단계입니다. `todo-in-memory`와 나란히 두어 저장 방식의 차이를 비교합니다.
 - `minilog-jpa`: 사용자(`User`), 게시글(`Article`), 팔로우(`Follow`)와 피드(`FeedController`), 전역 예외 처리(`GlobalExceptionHandler`), JPA Auditing(`@EnableJpaAuditing`)으로 확장한 3단계 모듈입니다. `.env` 시크릿 분리, Testcontainers(`1.21.4` BOM 통일), 컨트롤러·서비스·통합 테스트 54개까지 구현 및 검증을 완료했습니다.
 - `minilog-jpa-with-auth`: `minilog-jpa`를 기반으로 Spring Security, JWT(`jjwt 0.12.6`, Refresh Token 회전·로그아웃 블랙리스트), 구글·카카오·네이버 OAuth2 소셜 로그인(`STATELESS`) 및 역할(`ROLE_ADMIN`/`ROLE_AUTHOR`) 기반 인가를 구현한 4단계 모듈입니다. 총 93개 테스트 검증을 완료했습니다.
 - `minilog-graphql`: `minilog-jpa-with-auth`를 기반으로 Spring for GraphQL(`schema.graphqls`, `GraphQLQueryController`, `GraphQLMutationController`, `MinilogGraphQLExceptionResolver`, `ExtendedScalars`)을 추가한 5단계 모듈입니다. 레거시 `graphql-java-kickstart` 의존성을 제거하고 `@GraphQlTest` 15건을 포함한 총 108개 테스트 검증을 완료했습니다.
-- `minilog-graphql-with-docker`: `minilog-graphql`을 컨테이너 배포용으로 완성한 6단계 모듈입니다. `eclipse-temurin:21-jdk-alpine` → `eclipse-temurin:21-jre-alpine` 멀티 스테이지 빌드, non-root(`appuser`) 실행, `dev`/`prod` 프로파일 분리, `docker-compose.yml`(MySQL 8.0.32 헬스체크 연동)까지 구현 및 검증을 완료했습니다.
+- `minilog-graphql-with-docker`: `minilog-graphql`을 컨테이너·클라우드 배포용으로 완성한 6단계 모듈입니다. `eclipse-temurin:21-jdk-alpine` → `eclipse-temurin:21-jre-alpine` 멀티 스테이지 빌드, non-root(`appuser`) 실행, `dev`/`prod` 프로파일 분리, Flyway(`V1__init_minilog_schema.sql`, `ddl-auto=validate`), Spring Boot Actuator(`/actuator/health`), `CORS_ALLOWED_ORIGINS`, `docker-compose.yml`(MySQL 8.0.32 헬스체크 연동) 구현 및 AWS EC2 실전 배포 검증까지 완료했습니다.
 
 ## 기술 스택
 
 - Java 21
 - Spring Boot 3.5.16
-- Spring Data JPA / MySQL 8 (`mysql-connector-j`) / Flyway (`todo-mysql`)
+- Spring Data JPA / MySQL 8 (`mysql-connector-j`) / Flyway (`todo-mysql`, `minilog-graphql-with-docker`)
+- Spring Boot Actuator (`/actuator/health` 헬스체크 — `minilog-graphql-with-docker`)
 - Spring Security (HTTP Basic, BCrypt — `todo-mysql` / JWT `jjwt 0.12.6` + OAuth2 Client — `minilog-jpa-with-auth`, `minilog-graphql`)
 - Spring for GraphQL / GraphQL Java Extended Scalars 24.0 (`minilog-graphql`)
 - Gradle Wrapper 8.8 / Spotless (Google Java Format AOSP)
@@ -112,7 +113,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
-- 기본 `SPRING_PROFILES_ACTIVE=dev`로 기동되며, 운영 모드 검증 시 `.env`에서 `SPRING_PROFILES_ACTIVE=prod`로 전환하면 Swagger UI, GraphiQL, `ddl-auto=update`, `show-sql`이 모두 차단됩니다.
+- 기본 `SPRING_PROFILES_ACTIVE=dev`로 기동되며, 운영 모드 검증 시 `.env`에서 `SPRING_PROFILES_ACTIVE=prod`로 전환하면 Flyway(`ddl-auto=validate`)가 스키마를 검증하고 Swagger UI, GraphiQL, `show-sql`, `/actuator/health` 외 액추에이터가 모두 차단됩니다.
+- AWS 배포 절차와 EC2 실전 트러블슈팅 기록은 [docs/learning-guide/07-aws-deployment-guide.md](docs/learning-guide/07-aws-deployment-guide.md)와 [docs/learning-guide/08-ec2-deployment-troubleshooting.md](docs/learning-guide/08-ec2-deployment-troubleshooting.md)를 참고하세요.
 
 ## 테스트 및 검증
 

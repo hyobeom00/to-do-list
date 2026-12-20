@@ -1,0 +1,44 @@
+services:
+  mysql:
+    image: mysql:8.0.32
+    container_name: minilog-mysql
+    environment:
+      MYSQL_DATABASE: minilog_db
+      MYSQL_USER: ${DB_USERNAME:-minilog_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env or environment}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set in .env or environment}
+    ports:
+      - "3307:3306"
+    volumes:
+      - minilog_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: minilog-graphql-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DB_URL: jdbc:mysql://mysql:3306/minilog_db
+      DB_USERNAME: ${DB_USERNAME:-minilog_user}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env or environment}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env or environment}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-disabled-google-client-id}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-disabled-google-client-secret}
+      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-disabled-kakao-client-id}
+      KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-disabled-kakao-client-secret}
+      NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:-disabled-naver-client-id}
+      NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:-disabled-naver-client-secret}
+    ports:
+      - "8080:8080"
+
+volumes:
+  minilog_mysql_data:

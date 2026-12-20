@@ -7,7 +7,7 @@ Spring Boot와 Java로 REST·GraphQL API를 구현하며 저장 방식의 발전
 | 단계 | 모듈 | API 경로 | 저장소 / 구조 | 보안 및 테스트 | 상태 |
 |---|---|---|---|---|---|
 | 1단계 | `todo-in-memory` | `/api/todos/v1` | `HashMap` 인메모리 저장소, 단일 `Todo` 모델 | `@WebMvcTest` + 인메모리 단위 테스트 | 완료 |
-| 2단계 | `todo-mysql` | `/api/todos/v2` | Spring Data JPA + MySQL 8, `Entity`/`DTO`/`Mapper` 분리, `@Transactional` | Spring Security(HTTP Basic, `ROLE_USER`), 인증·CSRF MockMvc 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 | 완료 |
+| 2단계 | `todo-mysql` | `/api/todos/v2` | Spring Data JPA + MySQL 8, Flyway(`ddl-auto=validate`), `Entity`/`DTO`/`Mapper` 분리, `@Transactional` | Spring Security(HTTP Basic·`STATELESS`, `ROLE_USER`), `@Valid`·`ProblemDetail`, Testcontainers(`mysql:8.0.32`) 통합 테스트 (17개) | 완료 |
 | 3단계 | `minilog-jpa` | `/api/v1/{user,article,follow,feed}` | Spring Data JPA + MySQL 8, 다중 엔티티(`User`/`Article`/`Follow`), JPA Auditing, JPQL 피드 조회, `GlobalExceptionHandler` | `.env` 시크릿 분리, `@WebMvcTest`·Mockito 단위 테스트, Testcontainers(`mysql:8.0.32`) 통합 테스트 (54개) | 완료 |
 | 4단계 | `minilog-jpa-with-auth` | `/api/v2/{auth,user,article,follow,feed}`, `/oauth2/**` | `minilog-jpa` 기반 확장, Spring Security + JWT(`jjwt 0.12.6`) + OAuth2(Google·Kakao·Naver) | `.env`(`DB_PASSWORD`, `JWT_SECRET`, OAuth2 키) 분리, 권한별 인가·JWT/OAuth2 단위 테스트 + Testcontainers 통합 테스트 (81개) | 완료 |
 | 5단계 | `minilog-graphql` | `/graphql`, `/graphiql`, `/api/v2/...` | `minilog-jpa-with-auth` 기반 확장, Spring for GraphQL(`schema.graphqls`, Query/Mutation, Extended Scalars) | `MinilogGraphQLExceptionResolver`, `deleteUser` `ROLE_ADMIN` 인가, `@GraphQlTest` 14건 포함 총 95개 테스트 | 완료 |
@@ -22,7 +22,7 @@ Spring Boot와 Java로 REST·GraphQL API를 구현하며 저장 방식의 발전
 
 - Java 21
 - Spring Boot 3.3.1
-- Spring Data JPA / MySQL 8 (`mysql-connector-j`)
+- Spring Data JPA / MySQL 8 (`mysql-connector-j`) / Flyway (`todo-mysql`)
 - Spring Security (HTTP Basic, BCrypt — `todo-mysql` / JWT `jjwt 0.12.6` + OAuth2 Client — `minilog-jpa-with-auth`, `minilog-graphql`)
 - Spring for GraphQL / GraphQL Java Extended Scalars (`minilog-graphql`)
 - Gradle Wrapper 8.8 / Spotless (Google Java Format AOSP)

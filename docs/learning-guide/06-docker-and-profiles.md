@@ -48,7 +48,32 @@ Spring Boot 앱 혼자서는 MySQL 없이 실행되지 않습니다. [docker-com
 
 ---
 
-## 4. 스스로 점검해 보기
+## 4. 시크릿 관리 전략: 로컬(`.env`) → 운영(현업 방식)
+
+DB 비밀번호, `JWT_SECRET`, OAuth2 클라이언트 키 같은 민감 정보는 **절대 Git 저장소나 Docker 이미지 안에 넣지 않습니다.**
+
+### ① 우리 프로젝트의 구조 (`optional:file:.env`)
+```properties
+spring.config.import=optional:file:.env[.properties]
+spring.datasource.password=${DB_PASSWORD}
+jwt.secret=${JWT_SECRET}
+```
+- **로컬 개발**: 모듈 폴더의 `.env` 파일(Git `.gitignore` 및 Docker `.dockerignore`로 이중 차단)에서 값을 읽습니다.
+- **운영 / CI / Docker**: `optional:` 키워드 덕분에 `.env` 파일이 없어도 오류 없이 넘어가며, **OS 환경 변수**에서 같은 이름(`${DB_PASSWORD}`, `${JWT_SECRET}`)을 자동으로 읽어옵니다.
+
+### ② 현업에서의 시크릿 관리 3단계
+| 단계 | 사용 환경 | 대표 도구 / 방식 |
+|---|---|---|
+| **1단계** | 소규모 · 스타트업 · CI/CD | **GitHub Actions Secrets**, **Docker / Kubernetes Secrets**, **AWS ECS / Cloud Run 환경 변수**로 컨테이너 기동 시 메모리에만 주입 |
+| **2단계** | 클라우드 기반 현업 표준 | **AWS SSM Parameter Store**(Standard 무료), **AWS Secrets Manager**, **GCP Secret Manager**, **Azure Key Vault** (자동 키 교체·접근 감사 로그 지원) |
+| **3단계** | 대규모 · 금융 · 엔터프라이즈 | **HashiCorp Vault**, **HSM(Hardware Security Module)**으로 동적 DB 계정 발급·중앙 접근 통제 |
+
+> **핵심**: 우리 코드는 `optional:file:.env` + `${ENV_VAR}` 구조이므로, **자바 코드를 한 줄도 수정하지 않고** 로컬(`.env`)에서 운영(AWS SSM / Secrets Manager / K8s Secret)으로 그대로 전환할 수 있습니다.
+
+---
+
+## 5. 스스로 점검해 보기
 1. `builder` 스테이지에서는 `jdk` 이미지를 쓰고, `runtime` 스테이지에서는 `jre` 이미지를 쓰는 이유는 무엇인가요?
 2. `Dockerfile`에 `USER appuser`를 추가하지 않으면 어떤 보안 위험이 있나요?
 3. `docker-compose.yml`에서 `DB_URL`이 `localhost`가 아니라 `mysql`인 이유는 무엇인가요?
+4. `application.properties`에 `optional:file:.env[.properties]`를 쓰는 이유는 무엇이며, 운영에서는 `.env` 대신 무엇을 쓰나요?

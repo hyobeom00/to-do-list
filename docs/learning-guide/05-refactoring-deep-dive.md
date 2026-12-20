@@ -81,3 +81,13 @@
 ## 10. GraphQL 레거시 의존성 제거 및 `deleteUser` 인가 보강
 - **전(문제)**: `minilog-graphql/build.gradle`에 Spring Boot 3와 충돌하는 구버전 `graphql-java-kickstart:11.1.0`이 섞여 있었고, GraphQL `deleteUser`에는 관리자 체크가 없었으며, 예외 리졸버의 `ErrorType` 매핑이 뒤바뀌어 있었음.
 - **후(해결)**: 공식 `spring-boot-starter-graphql`만 남기고, `deleteUser`에 `@PreAuthorize("hasRole('ADMIN')")` 추가, `NOT_FOUND`/`FORBIDDEN`/`BAD_REQUEST` 매핑 교정 후 `@GraphQlTest` 14건으로 검증 완료.
+
+---
+
+## 11. `ddl-auto=update` → Flyway + `ddl-auto=validate` 전환 (`todo-mysql`)
+- **전(문제)**: `spring.jpa.hibernate.ddl-auto=update`는 Hibernate가 엔티티 변경에 맞춰 운영 DB 테이블을 임의로 수정하므로, 컬럼 이름 변경·데이터 유실·예상치 못한 테이블 락(Lock) 위험이 있음.
+- **후(해결)**:
+  1. `flyway-core` + `flyway-mysql`(Flyway 10.x MySQL 8 지원 모듈) 의존성 추가.
+  2. `src/main/resources/db/migration/V1__create_todo_table.sql`에 버전 관리용 테이블 생성 SQL 작성(`boolean` ↔ MySQL `BIT(1)` 일치).
+  3. `spring.flyway.enabled=true`, `spring.flyway.baseline-on-migrate=true`, `spring.jpa.hibernate.ddl-auto=validate` 설정으로 Flyway가 스키마를 적용하고 Hibernate는 일치 여부만 검증하도록 역할 분리.
+  4. Testcontainers MySQL 8.0.32 통합 테스트 17건으로 실제 마이그레이션 및 `validate` 통과 확인.

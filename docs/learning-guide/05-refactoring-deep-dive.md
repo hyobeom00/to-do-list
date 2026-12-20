@@ -111,3 +111,13 @@
   - 흔한 예제처럼 Java `SerializationUtils`로 객체를 직렬화해 쿠키에 넣으면, 변조된 쿠키를 역직렬화할 때 **원격 코드 실행(역직렬화 취약점)** 위험이 생김.
   - 대신 필요한 필드만 JSON으로 직렬화하고 서버 비밀키(`jwt.secret`)로 **HMAC-SHA256 서명**을 붙여 `HttpOnly`, `SameSite=Lax`, `Max-Age=180` 쿠키로 저장하면 변조 즉시 거부되고 콜백 직후 쿠키가 삭제됨.
 - **후(해결)**: `SecurityConfig`를 `SessionCreationPolicy.STATELESS`로 전환해 서버 메모리에 세션을 전혀 만들지 않는 완전한 Stateless 구조 완성.
+
+---
+
+## 14. Refresh Token 회전(Rotation) 및 로그아웃(`jti` 블랙리스트)
+- **전(문제)**: 5시간 유효 Access Token만 발급하면, 사용자가 로그아웃을 눌러도 토큰이 5시간 동안 계속 살아 있어 탈취 시 막을 방법이 없음.
+- **핵심 원리**:
+  1. **짧은 Access Token (30분) + `jti`(토큰 고유 번호)**: 평소 API 호출에 쓰되 수명을 짧게 유지.
+  2. **긴 Refresh Token (7일) + SHA-256 해시 저장**: 만료된 Access Token을 새로 발급받는 용도. 비밀번호처럼 DB에는 원문이 아니라 **SHA-256 해시만 저장**해 DB 유출 시에도 안전.
+  3. **Rotation(회전)**: `/api/v2/auth/refresh`로 재발급할 때마다 기존 Refresh Token은 즉시 폐기(`revoked=true`)하고 새 쌍을 발급해 재사용 공격 차단.
+  4. **즉시 로그아웃 (`/api/v2/auth/logout`)**: Refresh Token을 폐기하고, 현재 Access Token의 `jti`를 `revoked_tokens` 블랙리스트에 등록해 `JwtRequestFilter`가 즉시 거부(`401`)하도록 처리.

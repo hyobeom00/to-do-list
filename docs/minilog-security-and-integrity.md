@@ -53,6 +53,15 @@
   - `SecurityConfig`를 `SessionCreationPolicy.STATELESS`로 전환.
 - **검증**: `HttpCookieOAuth2AuthorizationRequestRepositoryTests` (저장/복원, 변조 쿠키 거부, 삭제 만료 3건).
 
+### 1-9. Refresh Token 회전(Rotation) 및 로그아웃(`jti` 블랙리스트) 구현
+- **문제**: 기존에는 5시간짜리 Access Token만 단독 발급되어 로그아웃하거나 토큰이 탈취되어도 만료 전까지 서버에서 무효화할 수 없었음.
+- **해결**:
+  - `JwtUtil`: Access Token 만료를 **30분**으로 단축하고 고유 토큰 ID(`jti`) 부여.
+  - `RefreshToken` / `RefreshTokenService`: `SecureRandom`으로 7일 만료 Refresh Token을 발급하고 DB에는 **SHA-256 해시만 저장**. `POST /api/v2/auth/refresh` 호출 시 기존 토큰을 폐기하고 새 Access/Refresh 쌍을 발급하는 **Refresh Token Rotation** 적용.
+  - `RevokedToken` / `JwtRequestFilter`: `POST /api/v2/auth/logout` 호출 시 Refresh Token을 폐기하고 현재 Access Token의 `jti`를 `revoked_tokens` 블랙리스트에 등록해 필터에서 즉시 차단(`401`).
+  - `UserService.deleteUser()`: 사용자 삭제 전 `refreshTokenRepository.deleteByUserId()` 선삭제로 FK 무결성 유지.
+- **검증**: `RefreshTokenServiceTests`(4건), `AuthenticationControllerTests`(refresh/logout 3건), `JwtRequestFilterTests.testRevokedTokenLeavesUnauthenticated()`.
+
 ---
 
 ## 2. JPA 엔티티 · 데이터 무결성 보강 (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`)
@@ -109,5 +118,5 @@
 | 모듈 | 검증 항목 | 결과 |
 |---|---|---|
 | `minilog-jpa` | Spotless + 테스트 54건 (Testcontainers 포함) | 통과 |
-| `minilog-jpa-with-auth` | Spotless + 테스트 85건 (보안·검증·IDOR·OAuth2 Stateless 단위 테스트 포함) | 통과 |
-| `minilog-graphql` | Spotless + 테스트 100건 (`@GraphQlTest` 15건 + 보안·검증·IDOR·OAuth2 Stateless 테스트 포함) | 통과 |
+| `minilog-jpa-with-auth` | Spotless + 테스트 93건 (보안·검증·IDOR·OAuth2 Stateless·Refresh/로그아웃 테스트 포함) | 통과 |
+| `minilog-graphql` | Spotless + 테스트 108건 (`@GraphQlTest` 15건 + 보안·검증·IDOR·Refresh/로그아웃 테스트 포함) | 통과 |

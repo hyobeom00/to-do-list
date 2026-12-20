@@ -11,8 +11,8 @@
 | 1 | `todo-in-memory` | REST CRUD, Swagger(OpenAPI), `@WebMvcTest` / 단위 테스트 | 완료 |
 | 2 | `todo-mysql` | Spring Data JPA, MySQL, DTO/Mapper, `@Transactional`, Testcontainers | 완료 (보안·테스트 선행 보강) |
 | 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 완료 (시크릿 분리·테스트 보강) |
-| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`ADMIN`/`AUTHOR`), OAuth2(Google·Kakao·Naver) | 완료 (시크릿 분리·`jjwt 0.12.6`·OAuth2 Stateless·보안/검증/IDOR 보강·테스트 85개 통과) |
-| 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 완료 (레거시 의존성 제거·OAuth2 Stateless·보안/검증/IDOR 보강·테스트 100개 통과) |
+| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`ADMIN`/`AUTHOR`), OAuth2(Google·Kakao·Naver) | 완료 (시크릿 분리·`jjwt 0.12.6`·Refresh Token/로그아웃·OAuth2 Stateless·테스트 93개 통과) |
+| 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 완료 (레거시 의존성 제거·Refresh Token/로그아웃·OAuth2 Stateless·테스트 108개 통과) |
 | 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), `Dockerfile` 컨테이너화 | 예정 |
 
 ## 2. 교재 대비 선행 개선 완료 항목 (`todo-mysql`)
@@ -55,9 +55,9 @@
   - **시크릿 관리 진행 방침 (`minilog-jpa-with-auth` 적용 완료)**:
     - **로컬 개발**: `.env`(Git 제외) + `.env.example`(공개 템플릿) + `spring.config.import=optional:file:.env[.properties]` (`${DB_PASSWORD}`, `${JWT_SECRET}`)
     - **배포·운영**: 코드 수정 없이 **GitHub Actions Secrets / OS 환경 변수 주입** 또는 **AWS SSM Parameter Store (Standard, 무료)** 로 전환 (엔터프라이즈 환경에서는 AWS Secrets Manager, Azure Key Vault, HSM 등과 연동 가능한 구조 유지)
-- [ ] **JWT 라이브러리(`jjwt`) 최신화 및 토큰 전략 보완** (`minilog-jpa-with-auth`)
+- [x] **JWT 라이브러리(`jjwt`) 최신화 및 토큰 전략 보완** (`minilog-jpa-with-auth`, `minilog-graphql`)
   - [x] `minilog-jpa-with-auth/build.gradle`에 `spring-boot-starter-security` 및 `jjwt 0.12.6`(`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) 적용 및 [`JwtUtil`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/security/JwtUtil.java)을 `0.12.6` API(`Jwts.parser().verifyWith(...)`, `Keys.hmacShaKeyFor(...)`, `Jwts.SIG.HS256`)로 구현 완료
-  - [ ] Access Token 단독 발급(5시간 유효, 즉시 폐기 불가)의 한계 보완: Refresh Token 도입 및 로그아웃·탈취 시 토큰 폐기/블랙리스트 전략 적용
+  - [x] Access Token 30분 단축 + `jti` 부여, Refresh Token(SHA-256 해시 DB 저장, 7일, Rotation) 발급·재발급(`POST /api/v2/auth/refresh`), 로그아웃(`POST /api/v2/auth/logout`) 시 Refresh Token 폐기 및 Access Token `jti` 블랙리스트 즉시 차단 구현 완료
   - [x] [`JwtRequestFilter`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/security/JwtRequestFilter.java) 예외 처리 보강: `JwtException`(위변조/만료/형식 오류)·`IllegalArgumentException`·`UsernameNotFoundException` 명시 처리 및 생성자 주입(`private final`) 전환 완료 (`minilog-jpa-with-auth`, `minilog-graphql`)
 - [x] **인가(Authorization)·권한 상승·보안 리팩터링 백로그** (`minilog-jpa-with-auth`, `minilog-graphql`)
   - [x] `GET /api/v2/user/{userId}` 무인증 허용 제거(인증 필수 유지), `POST /api/v2/user`만 `permitAll()` 적용 및 [`GlobalExceptionHandler`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/exception/GlobalExceptionHandler.java)에 `NotAuthorizedException`/`AccessDeniedException` → `403 Forbidden` 매핑 추가

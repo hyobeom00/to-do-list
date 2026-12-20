@@ -13,6 +13,7 @@ import com.asdf.minilog.entity.User;
 import com.asdf.minilog.exception.NotAuthorizedException;
 import com.asdf.minilog.exception.UserNotFoundException;
 import com.asdf.minilog.repository.FollowRepository;
+import com.asdf.minilog.repository.RefreshTokenRepository;
 import com.asdf.minilog.repository.UserRepository;
 import com.asdf.minilog.security.MinilogGrantedAuthority;
 import com.asdf.minilog.security.MinilogUserDetails;
@@ -34,6 +35,7 @@ class UserServiceTests {
 
     @Mock private UserRepository userRepository; // 가짜 Repository
     @Mock private FollowRepository followRepository;
+    @Mock private RefreshTokenRepository refreshTokenRepository;
     @Spy private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     @InjectMocks private UserService userService; // 가짜 Repository와 PasswordEncoder가 주입된 테스트 대상 서비스
 
@@ -197,6 +199,7 @@ class UserServiceTests {
 
         userService.deleteUser(1L);
 
+        verify(refreshTokenRepository).deleteByUserId(1L);
         verify(followRepository).deleteByFollowerIdOrFolloweeId(1L, 1L);
         verify(userRepository).deleteById(1L);
     }

@@ -7,6 +7,7 @@ import com.asdf.minilog.entity.User;
 import com.asdf.minilog.exception.NotAuthorizedException;
 import com.asdf.minilog.exception.UserNotFoundException;
 import com.asdf.minilog.repository.FollowRepository;
+import com.asdf.minilog.repository.RefreshTokenRepository;
 import com.asdf.minilog.repository.UserRepository;
 import com.asdf.minilog.security.MinilogUserDetails;
 import com.asdf.minilog.util.EntityDtoMapper;
@@ -24,15 +25,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
     private final UserRepository userRepository;
     private final FollowRepository followRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Autowired
     public UserService(
             UserRepository userRepository,
             FollowRepository followRepository,
+            RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.followRepository = followRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -109,6 +113,7 @@ public class UserService {
                                         new UserNotFoundException(
                                                 String.format(
                                                         "해당 아이디(%d)를 가진 사용자를 찾을 수 없습니다.", userId)));
+        refreshTokenRepository.deleteByUserId(user.getId());
         followRepository.deleteByFollowerIdOrFolloweeId(user.getId(), user.getId());
         userRepository.deleteById(user.getId());
     }

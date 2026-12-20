@@ -76,7 +76,15 @@ jwt.secret=${JWT_SECRET}
 
 ---
 
-## 5. 스스로 점검해 보기
+## 5. AWS 배포를 위해 추가한 운영 필수 4종 (`minilog-graphql-with-docker`)
+1. **Flyway 스키마 마이그레이션 (`V1__init_minilog_schema.sql`)**: 새 RDS에 `prod`(`ddl-auto=validate`)로 처음 배포해도 6개 테이블(`users`, `user_roles`, `articles`, `follows`, `refresh_tokens`, `revoked_tokens`)을 자동 생성·검증.
+2. **헬스체크 (`/actuator/health`)**: AWS ALB / ECS / App Runner가 서버 생존 여부를 확인할 수 있도록 `spring-boot-starter-actuator`의 `health`만 노출하고 `SecurityConfig`에서 `permitAll()` 허용.
+3. **ALB HTTPS 프록시 헤더 (`server.forward-headers-strategy=framework`)**: ALB(HTTPS) → 앱(HTTP) 환경에서 OAuth2 `{baseUrl}`이 `https://`로 정확히 생성되고 쿠키 `Secure` 속성이 유지되도록 설정.
+4. **환경 변수 기반 CORS (`CORS_ALLOWED_ORIGINS`)**: S3/CloudFront/Vercel 등 분리된 프론트엔드 도메인만 안전하게 허용.
+
+---
+
+## 6. 스스로 점검해 보기
 1. `builder` 스테이지에서는 `jdk` 이미지를 쓰고, `runtime` 스테이지에서는 `jre` 이미지를 쓰는 이유는 무엇인가요?
 2. `Dockerfile`에 `USER appuser`를 추가하지 않으면 어떤 보안 위험이 있나요?
 3. `docker-compose.yml`에서 `DB_URL`이 `localhost`가 아니라 `mysql`인 이유는 무엇인가요?

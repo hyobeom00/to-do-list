@@ -11,8 +11,8 @@
 | 1 | `todo-in-memory` | REST CRUD, Swagger(OpenAPI), `@WebMvcTest` / 단위 테스트 | 완료 |
 | 2 | `todo-mysql` | Spring Data JPA, MySQL, DTO/Mapper, `@Transactional`, Testcontainers | 완료 (보안·테스트 선행 보강) |
 | 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 완료 (시크릿 분리·테스트 보강) |
-| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`ADMIN`/`AUTHOR`), OAuth2(Google·Kakao·Naver) | 완료 (시크릿 분리·`jjwt 0.12.6`·OAuth2·보안/검증/IDOR 보강·테스트 82개 통과) |
-| 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 완료 (레거시 의존성 제거·보안/검증/IDOR 보강·테스트 97개 통과) |
+| 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`ADMIN`/`AUTHOR`), OAuth2(Google·Kakao·Naver) | 완료 (시크릿 분리·`jjwt 0.12.6`·OAuth2 Stateless·보안/검증/IDOR 보강·테스트 85개 통과) |
+| 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 완료 (레거시 의존성 제거·OAuth2 Stateless·보안/검증/IDOR 보강·테스트 100개 통과) |
 | 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), `Dockerfile` 컨테이너화 | 예정 |
 
 ## 2. 교재 대비 선행 개선 완료 항목 (`todo-mysql`)
@@ -59,7 +59,7 @@
   - [x] `minilog-jpa-with-auth/build.gradle`에 `spring-boot-starter-security` 및 `jjwt 0.12.6`(`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) 적용 및 [`JwtUtil`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/security/JwtUtil.java)을 `0.12.6` API(`Jwts.parser().verifyWith(...)`, `Keys.hmacShaKeyFor(...)`, `Jwts.SIG.HS256`)로 구현 완료
   - [ ] Access Token 단독 발급(5시간 유효, 즉시 폐기 불가)의 한계 보완: Refresh Token 도입 및 로그아웃·탈취 시 토큰 폐기/블랙리스트 전략 적용
   - [x] [`JwtRequestFilter`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/security/JwtRequestFilter.java) 예외 처리 보강: `JwtException`(위변조/만료/형식 오류)·`IllegalArgumentException`·`UsernameNotFoundException` 명시 처리 및 생성자 주입(`private final`) 전환 완료 (`minilog-jpa-with-auth`, `minilog-graphql`)
-- [ ] **인가(Authorization)·권한 상승·보안 리팩터링 백로그** (`minilog-jpa-with-auth`, `minilog-graphql`)
+- [x] **인가(Authorization)·권한 상승·보안 리팩터링 백로그** (`minilog-jpa-with-auth`, `minilog-graphql`)
   - [x] `GET /api/v2/user/{userId}` 무인증 허용 제거(인증 필수 유지), `POST /api/v2/user`만 `permitAll()` 적용 및 [`GlobalExceptionHandler`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/exception/GlobalExceptionHandler.java)에 `NotAuthorizedException`/`AccessDeniedException` → `403 Forbidden` 매핑 추가
   - [x] **`admin` 하드코딩 권한 부여 제거 (보안 취약점)**: [`UserService.createUser()`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/service/UserService.java)에서 `username.equals("admin")` 자동 `ROLE_ADMIN` 부여 제거 완료
   - [x] **엔티티 내 `static PasswordEncoder` 제거**: [`User`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/entity/User.java)의 자체 `BCryptPasswordEncoder` 제거 후 `PasswordEncoder` 빈을 [`UserService`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/service/UserService.java)·[`CustomOAuth2UserService`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/security/oauth2/CustomOAuth2UserService.java)에 주입하도록 단일화 완료
@@ -68,7 +68,7 @@
   - [x] **Swagger UI 운영 노출 차단**: `application-prod.properties` 추가 및 [`SecurityConfig`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/config/SecurityConfig.java)에서 `springdoc.swagger-ui.enabled` 기반 조건부 `permitAll()` 적용 완료
   - [x] **보안 단위 테스트 확장**: `AuthenticationControllerTests`, `JwtUtilTests`, `JwtRequestFilterTests`, `OAuth2AuthenticationFailureHandlerTests` 추가 완료 (`minilog-jpa-with-auth`, `minilog-graphql`)
   - [x] **GitHub Actions CI 확장**: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)에 `minilog-jpa-with-auth`, `minilog-graphql`의 `./gradlew check --no-daemon` 작업 추가
-  - [ ] **OAuth2 세션/CSRF 및 OIDC 호환성 점검**: `SessionCreationPolicy.IF_REQUIRED` + CSRF 비활성화 조합을 쿠키 기반 `AuthorizationRequestRepository` + `STATELESS` 전환 검토 (Principal 타입 가드 및 `.env.example` 미사용 `JWT_PASSWORD` 정리는 완료)
+  - [x] **OAuth2 쿠키 기반 `STATELESS` 전환**: [`HttpCookieOAuth2AuthorizationRequestRepository`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/security/oauth2/HttpCookieOAuth2AuthorizationRequestRepository.java)(JSON + HMAC-SHA256 서명 HttpOnly 쿠키) 도입 및 [`SecurityConfig`](../minilog-jpa-with-auth/src/main/java/com/asdf/minilog/config/SecurityConfig.java) `SessionCreationPolicy.STATELESS` 전환 완료 (`minilog-jpa-with-auth`, `minilog-graphql`)
   - [x] **JPA 엔티티·예외·데이터 무결성 보강** (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql` 공통):
     - 양방향 엔티티(`User`, `Article`, `Follow`)의 Lombok `@Data` 제거 (`@Getter`/`@Setter`/`@EqualsAndHashCode(of = "id")`/`@ToString(exclude = ...)` 적용)
     - `Follow` 연관 `User` 삭제 시 `Follow` 선삭제 처리, 중복 팔로우 및 `updateUser` 중복 `username` 사전 검증(400) 추가

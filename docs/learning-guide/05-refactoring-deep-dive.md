@@ -102,3 +102,12 @@
 - **후(해결)**:
   - 피드 조회에서 `followerId` 파라미터를 없애고, 서버가 JWT에서 검증한 `@AuthenticationPrincipal MinilogUserDetails`(GraphQL은 `SecurityContextHolder`)의 `id`로 **항상 본인 피드만 조회**하도록 변경.
   - 전체 회원 목록 조회(`getUsers`)에는 `@PreAuthorize("hasRole('ADMIN')")`을 붙여 일반 사용자 접근 시 `403 Forbidden`(GraphQL은 `ErrorType.FORBIDDEN`)을 반환하도록 차단.
+
+---
+
+## 13. OAuth2 쿠키 기반 `STATELESS` 전환 (`HttpCookieOAuth2AuthorizationRequestRepository`)
+- **전(문제)**: JWT API는 서버 세션을 쓰지 않으려고 도입했는데, OAuth2 로그인 시 `state`(CSRF 방지용 난수)를 잠깐 보관하려고 Spring Security 기본 `HttpSession`을 쓰면서 `SessionCreationPolicy.IF_REQUIRED`가 남아 있었음.
+- **왜 JSON + HMAC-SHA256 서명 쿠키를 썼을까?**:
+  - 흔한 예제처럼 Java `SerializationUtils`로 객체를 직렬화해 쿠키에 넣으면, 변조된 쿠키를 역직렬화할 때 **원격 코드 실행(역직렬화 취약점)** 위험이 생김.
+  - 대신 필요한 필드만 JSON으로 직렬화하고 서버 비밀키(`jwt.secret`)로 **HMAC-SHA256 서명**을 붙여 `HttpOnly`, `SameSite=Lax`, `Max-Age=180` 쿠키로 저장하면 변조 즉시 거부되고 콜백 직후 쿠키가 삭제됨.
+- **후(해결)**: `SecurityConfig`를 `SessionCreationPolicy.STATELESS`로 전환해 서버 메모리에 세션을 전혀 만들지 않는 완전한 Stateless 구조 완성.

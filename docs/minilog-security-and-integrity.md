@@ -46,6 +46,13 @@
   - `UserController.getUsers()`와 `GraphQLQueryController.getUsers()`에 `@PreAuthorize("hasRole('ADMIN')")`을 추가해 관리자 전용으로 제한.
 - **검증**: `FeedControllerTests`, `UserControllerTests.testGetUsersAsAuthorReturnsForbidden()`, `GraphQLQueryControllerTests`.
 
+### 1-8. OAuth2 쿠키 기반 `STATELESS` 전환 (`HttpCookieOAuth2AuthorizationRequestRepository`, `SecurityConfig`)
+- **문제**: OAuth2 로그인 시 `state` 검증을 위해 기본 `HttpSession` 저장소(`SessionCreationPolicy.IF_REQUIRED`)를 사용하면서 CSRF가 비활성화되어 있어, 서버 세션 생성 및 다중 인스턴스 확장 시 세션 불일치 우려가 있었음.
+- **해결**:
+  - `HttpCookieOAuth2AuthorizationRequestRepository`를 구현해 OAuth2 인가 요청을 서버 세션 대신 **JSON + HMAC-SHA256 서명된 HttpOnly(`SameSite=Lax`, 180초 만료) 쿠키**에 저장하고 콜백 직후 즉시 만료(`Max-Age=0`) 처리(Java 기본 직렬화 대신 JSON 사용으로 역직렬화 취약점도 차단).
+  - `SecurityConfig`를 `SessionCreationPolicy.STATELESS`로 전환.
+- **검증**: `HttpCookieOAuth2AuthorizationRequestRepositoryTests` (저장/복원, 변조 쿠키 거부, 삭제 만료 3건).
+
 ---
 
 ## 2. JPA 엔티티 · 데이터 무결성 보강 (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`)
@@ -102,5 +109,5 @@
 | 모듈 | 검증 항목 | 결과 |
 |---|---|---|
 | `minilog-jpa` | Spotless + 테스트 54건 (Testcontainers 포함) | 통과 |
-| `minilog-jpa-with-auth` | Spotless + 테스트 82건 (보안·검증·IDOR 단위 테스트 포함) | 통과 |
-| `minilog-graphql` | Spotless + 테스트 97건 (`@GraphQlTest` 15건 + 보안·검증·IDOR 단위 테스트 포함) | 통과 |
+| `minilog-jpa-with-auth` | Spotless + 테스트 85건 (보안·검증·IDOR·OAuth2 Stateless 단위 테스트 포함) | 통과 |
+| `minilog-graphql` | Spotless + 테스트 100건 (`@GraphQlTest` 15건 + 보안·검증·IDOR·OAuth2 Stateless 테스트 포함) | 통과 |

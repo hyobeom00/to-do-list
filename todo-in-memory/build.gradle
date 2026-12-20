@@ -1,7 +1,7 @@
 // 프로젝트 빌드 과정에서 그래들이 사용할 플러그인을 설정한다.
 plugins {
 	id 'java' 								  // 컴파일, 테스트, 패키징, 실행 등 Java 프로젝트 빌드에 필요한 태스크 제공
-	id 'org.springframework.boot' version '3.3.1' // 스프링 부트의 의존성 관리 및 패키징, 자동설정, 실행관련 태스크 제공
+	id 'org.springframework.boot' version '3.5.16' // 스프링 부트의 의존성 관리 및 패키징, 자동설정, 실행관련 태스크 제공
 	id 'io.spring.dependency-management' version '1.1.7' // 스프링 의존성 관리 기능 제공
 	id 'com.diffplug.spotless' version '6.25.0' // 다양한 언어를 위한 코드 포매터와 관련 태스크 제공(ex: spotlessApply)
 }
@@ -29,7 +29,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 
 	// Swagger UI를 사용하기 위한 의존성을 추가한다.
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.10.2'
 	implementation 'org.apache.commons:commons-lang3:3.18.0'
 
 	// Lombok 라이브러리를 컴파일 시에만 사용하도록 설정한다. Getter/Setter 등을 자동으로 생성해준다.

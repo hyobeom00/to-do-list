@@ -13,7 +13,7 @@
 | 3 | `minilog-jpa` | 다중 엔티티(`User`, `Article`, `Follow`), 피드 조회, `GlobalExceptionHandler` | 완료 (시크릿 분리·테스트 보강) |
 | 4 | `minilog-jpa-with-auth` | Spring Security + JWT(`jjwt`), `Role`(`ADMIN`/`AUTHOR`), OAuth2(Google·Kakao·Naver) | 완료 (시크릿 분리·`jjwt 0.12.6`·Refresh Token/로그아웃·OAuth2 Stateless·테스트 93개 통과) |
 | 5 | `minilog-graphql` | Spring for GraphQL (`schema.graphqls`, Query/Mutation, GraphiQL) | 완료 (레거시 의존성 제거·Refresh Token/로그아웃·OAuth2 Stateless·테스트 108개 통과) |
-| 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), `Dockerfile` 컨테이너화 | 예정 |
+| 6 | `minilog-graphql-with-docker` | 프로파일 분리(`dev`/`prod`), 멀티 스테이지 + non-root `Dockerfile`, `docker-compose.yml` | 완료 (Spring Boot `3.5.16`·테스트 108개 + Docker 이미지 빌드·`appuser` 검증 통과) |
 
 ## 2. 교재 대비 선행 개선 완료 항목 (`todo-mysql`)
 
@@ -73,9 +73,9 @@
     - 양방향 엔티티(`User`, `Article`, `Follow`)의 Lombok `@Data` 제거 (`@Getter`/`@Setter`/`@EqualsAndHashCode(of = "id")`/`@ToString(exclude = ...)` 적용)
     - `Follow` 연관 `User` 삭제 시 `Follow` 선삭제 처리, 중복 팔로우 및 `updateUser` 중복 `username` 사전 검증(400) 추가
     - `GlobalExceptionHandler`의 `AccessDeniedException` 403 처리 및 500 내부 예외 메시지 은닉 적용
-- [x] **프로덕션 노출 설정 분리** (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql` 완료 / `minilog-graphql-with-docker` 예정)
-  - `application-prod.properties`로 `spring.graphql.graphiql.enabled=false`, `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.show-sql=false`, `springdoc.swagger-ui.enabled=false` 격리 완료
-- [x] **GraphQL 의존성 충돌 제거** (`minilog-graphql`)
+- [x] **프로덕션 노출 설정 분리** (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`, `minilog-graphql-with-docker` 전체 완료)
+  - `application-dev.properties` / `application-prod.properties`로 `spring.graphql.graphiql.enabled=false`, `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.show-sql=false`, `springdoc.swagger-ui.enabled=false` 격리 완료
+- [x] **GraphQL 의존성 충돌 제거** (`minilog-graphql`, `minilog-graphql-with-docker`)
   - `spring-boot-starter-graphql`과 구버전 `com.graphql-java-kickstart:11.1.0` 혼용 제거 및 Spring Boot 공식 GraphQL 스타터 기준으로 정리 완료
-- [ ] **Docker 이미지 보안·경량화** (`minilog-graphql-with-docker`)
-  - 지원 종료된 `FROM openjdk:21-jdk-slim` + `root` 실행 대신 `eclipse-temurin:21-jre-alpine` 기반 **멀티 스테이지 빌드 + non-root 유저**로 작성
+- [x] **Docker 이미지 보안·경량화** (`minilog-graphql-with-docker`)
+  - 지원 종료된 `FROM openjdk:21-jdk-slim` + `root` 실행 대신 `eclipse-temurin:21-jdk-alpine` → `eclipse-temurin:21-jre-alpine` 기반 **멀티 스테이지 빌드 + non-root 유저(`appuser`)** `Dockerfile`, `.dockerignore`, `docker-compose.yml` 구현 및 검증 완료

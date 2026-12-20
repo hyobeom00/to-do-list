@@ -21,12 +21,12 @@ Spring Boot와 Java로 REST·GraphQL API를 구현하며 저장 방식의 발전
 ## 기술 스택
 
 - Java 21
-- Spring Boot 3.3.1
+- Spring Boot 3.5.16
 - Spring Data JPA / MySQL 8 (`mysql-connector-j`) / Flyway (`todo-mysql`)
 - Spring Security (HTTP Basic, BCrypt — `todo-mysql` / JWT `jjwt 0.12.6` + OAuth2 Client — `minilog-jpa-with-auth`, `minilog-graphql`)
-- Spring for GraphQL / GraphQL Java Extended Scalars (`minilog-graphql`)
+- Spring for GraphQL / GraphQL Java Extended Scalars 24.0 (`minilog-graphql`)
 - Gradle Wrapper 8.8 / Spotless (Google Java Format AOSP)
-- Springdoc OpenAPI (Swagger UI)
+- Springdoc OpenAPI 2.10.2 (Swagger UI)
 - JUnit 5 / Testcontainers (`mysql:8.0.32`)
 
 ## 시작하기

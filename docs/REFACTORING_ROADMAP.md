@@ -29,7 +29,7 @@
 ## 3. `todo-mysql` 후속 리팩터링 백로그
 
 ### 3-1. 의존성 및 보안 패치 최신화
-- [ ] **Spring Boot 버전 업그레이드**: [`build.gradle`](../todo-mysql/build.gradle)의 `3.3.1`은 구 패치 버전이므로 최신 지원 버전과 호환 `springdoc-openapi`로 업그레이드하며 CVE 대응 연습
+- [x] **Spring Boot 버전 업그레이드**: 전 5개 모듈을 Spring Boot `3.3.1` → **`3.5.16`**(3.5.x 최종 OSS 보안 패치 버전) + 호환 `springdoc-openapi-starter-webmvc-ui:2.10.2`로 업그레이드 완료 (`minilog-graphql`은 BOM 관리 `graphql-java` + `extended-scalars:24.0` 정렬, `todo-mysql` `@MockBean` → `@MockitoBean` 전환)
 - [x] **Lombok 스코프 정리**: [`build.gradle`](../todo-mysql/build.gradle)의 `implementation 'org.projectlombok:lombok'` → `compileOnly`/`testCompileOnly`로 변경 및 `test` 태스크/`spotlessCheck` 순서 교정 완료
 
 ### 3-2. 입력값 검증 및 전역 예외 처리

@@ -121,3 +121,12 @@
   2. **긴 Refresh Token (7일) + SHA-256 해시 저장**: 만료된 Access Token을 새로 발급받는 용도. 비밀번호처럼 DB에는 원문이 아니라 **SHA-256 해시만 저장**해 DB 유출 시에도 안전.
   3. **Rotation(회전)**: `/api/v2/auth/refresh`로 재발급할 때마다 기존 Refresh Token은 즉시 폐기(`revoked=true`)하고 새 쌍을 발급해 재사용 공격 차단.
   4. **즉시 로그아웃 (`/api/v2/auth/logout`)**: Refresh Token을 폐기하고, 현재 Access Token의 `jti`를 `revoked_tokens` 블랙리스트에 등록해 `JwtRequestFilter`가 즉시 거부(`401`)하도록 처리.
+
+---
+
+## 15. Spring Boot `3.3.1` → `3.5.16` 버전 업그레이드 (CVE 대응 및 BOM 호환성)
+- **왜 업그레이드할까?**: 구 패치 버전(`3.3.1`)의 Spring Framework·Tomcat·Jackson 등에 보고된 보안 취약점(CVE)을 패치하기 위해 3.5.x 최종 OSS 버전(`3.5.16`)으로 올림.
+- **업그레이드 중 실제로 마주친 3가지 호환성 포인트**:
+  1. **Springdoc OpenAPI 호환성**: `2.6.0`은 Spring Boot 3.4+와 내부 API 충돌 위험이 있어 **`2.10.2`**로 함께 업그레이드.
+  2. **BOM 버전 충돌 해결 (`minilog-graphql`)**: `build.gradle`에 하드코딩해 둔 `graphql-java:22.0`이 Spring Boot 3.5 BOM의 Spring for GraphQL 1.4(`graphql-java 24.x`)와 충돌해 `NoClassDefFoundError` 발생 → 하드코딩을 제거해 BOM에 맡기고 `graphql-java-extended-scalars:24.0`으로 정렬해 해결.
+  3. **테스트 애노테이션 변경**: Spring Boot 3.4부터 `@MockBean`이 deprecated되고 **`@MockitoBean`**(`org.springframework.test.context.bean.override.mockito.MockitoBean`)이 표준으로 대체됨(`todo-mysql` 우선 적용).

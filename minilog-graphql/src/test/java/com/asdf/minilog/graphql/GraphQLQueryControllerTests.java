@@ -1,19 +1,29 @@
 package com.asdf.minilog.graphql;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 
 import com.asdf.minilog.config.GraphQLConfig;
+import com.asdf.minilog.config.SecurityConfig;
 import com.asdf.minilog.dto.ArticleResponseDto;
 import com.asdf.minilog.dto.FollowResponseDto;
 import com.asdf.minilog.dto.UserResponseDto;
+import com.asdf.minilog.entity.Role;
 import com.asdf.minilog.exception.ArticleNotFoundException;
 import com.asdf.minilog.exception.MinilogGraphQLExceptionResolver;
+import com.asdf.minilog.security.JwtAuthenticationEntryPoint;
+import com.asdf.minilog.security.JwtRequestFilter;
+import com.asdf.minilog.security.JwtUtil;
+import com.asdf.minilog.security.MinilogGrantedAuthority;
+import com.asdf.minilog.security.MinilogUserDetails;
 import com.asdf.minilog.service.ArticleService;
 import com.asdf.minilog.service.FollowService;
 import com.asdf.minilog.service.UserService;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.graphql.GraphQlTest;
@@ -22,9 +32,18 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.graphql.execution.ErrorType;
 import org.springframework.graphql.test.tester.GraphQlTester;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetailsService;
 
 @GraphQlTest(GraphQLQueryController.class)
-@Import({GraphQLConfig.class, MinilogGraphQLExceptionResolver.class})
+@Import({
+    GraphQLConfig.class,
+    MinilogGraphQLExceptionResolver.class,
+    SecurityConfig.class,
+    JwtAuthenticationEntryPoint.class,
+    JwtRequestFilter.class
+})
 @MockBean(JpaMetamodelMappingContext.class)
 class GraphQLQueryControllerTests {
 
@@ -33,9 +52,27 @@ class GraphQLQueryControllerTests {
     @MockBean private ArticleService articleService;
     @MockBean private FollowService followService;
     @MockBean private UserService userService;
+    @MockBean private JwtUtil jwtUtil;
+    @MockBean private UserDetailsService userDetailsService;
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private void authenticate(Long userId, String username, Role... roles) {
+        List<MinilogGrantedAuthority> authorities =
+                Arrays.stream(roles).map(MinilogGrantedAuthority::new).toList();
+        MinilogUserDetails principal =
+                new MinilogUserDetails(userId, username, "encoded", authorities);
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(principal, null, authorities);
+        SecurityContextHolder.getContext().setAuthentication(auth);
+    }
 
     @Test
     void testGetArticles() {
+        authenticate(10L, "alice", Role.ROLE_AUTHOR);
         ArticleResponseDto article =
                 ArticleResponseDto.builder()
                         .articleId(1L)
@@ -73,6 +110,7 @@ class GraphQLQueryControllerTests {
 
     @Test
     void testGetArticleNotFoundReturnsNotFoundErrorType() {
+        authenticate(10L, "alice", Role.ROLE_AUTHOR);
         given(articleService.getArticleById(999L))
                 .willThrow(new ArticleNotFoundException("Article not found: 999"));
 
@@ -96,7 +134,8 @@ class GraphQLQueryControllerTests {
     }
 
     @Test
-    void testGetFeedList() {
+    void testGetFeedListUsesAuthenticatedUser() {
+        authenticate(10L, "alice", Role.ROLE_AUTHOR);
         ArticleResponseDto feedArticle =
                 ArticleResponseDto.builder()
                         .articleId(2L)
@@ -111,7 +150,7 @@ class GraphQLQueryControllerTests {
                 .document(
                         """
                         query {
-                            getFeedList(followerId: 10) {
+                            getFeedList {
                                 articleId
                                 content
                                 authorName
@@ -125,10 +164,13 @@ class GraphQLQueryControllerTests {
                 .path("getFeedList[0].content")
                 .entity(String.class)
                 .isEqualTo("Feed Item");
+
+        verify(articleService).getFeedListByFollowerId(10L);
     }
 
     @Test
     void testGetFollowList() {
+        authenticate(10L, "alice", Role.ROLE_AUTHOR);
         FollowResponseDto follow =
                 FollowResponseDto.builder().followerId(10L).followeeId(20L).build();
         given(followService.getFollowList(10L)).willReturn(List.of(follow));
@@ -153,7 +195,8 @@ class GraphQLQueryControllerTests {
     }
 
     @Test
-    void testGetUsers() {
+    void testGetUsersAsAdminSucceeds() {
+        authenticate(1L, "admin", Role.ROLE_ADMIN);
         UserResponseDto user = UserResponseDto.builder().id(10L).username("alice").build();
         given(userService.getUsers()).willReturn(List.of(user));
 
@@ -177,7 +220,28 @@ class GraphQLQueryControllerTests {
     }
 
     @Test
+    void testGetUsersAsAuthorReturnsForbidden() {
+        authenticate(10L, "alice", Role.ROLE_AUTHOR);
+
+        graphQlTester
+                .document(
+                        """
+                        query {
+                            getUsers {
+                                id
+                                username
+                            }
+                        }
+                        """)
+                .execute()
+                .errors()
+                .expect(error -> error.getErrorType() == ErrorType.FORBIDDEN)
+                .verify();
+    }
+
+    @Test
     void testGetUserByIdFoundAndNotFound() {
+        authenticate(10L, "alice", Role.ROLE_AUTHOR);
         UserResponseDto user = UserResponseDto.builder().id(10L).username("alice").build();
         given(userService.getUserById(10L)).willReturn(Optional.of(user));
         given(userService.getUserById(999L)).willReturn(Optional.empty());

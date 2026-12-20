@@ -70,7 +70,7 @@ class UserControllerTests {
         mockMvc.perform(get("/api/v2/user")).andExpect(status().isUnauthorized());
     }
 
-    // GET /api/v2/user -> 인증된 사용자의 전체 사용자 목록 조회 시 200 OK와 JSON 배열 반환 검증
+    // GET /api/v2/user -> ADMIN 권한으로 전체 사용자 목록 조회 시 200 OK와 JSON 배열 반환 검증
     @Test
     void testGetUsers() throws Exception {
         List<UserResponseDto> users =
@@ -79,12 +79,19 @@ class UserControllerTests {
                         UserResponseDto.builder().id(2L).username("bob").build());
         given(userService.getUsers()).willReturn(users);
 
-        mockMvc.perform(get("/api/v2/user").with(user(authorUser(1L, "alice"))))
+        mockMvc.perform(get("/api/v2/user").with(user(adminUser())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(1L))
                 .andExpect(jsonPath("$[0].username").value("alice"))
                 .andExpect(jsonPath("$[1].username").value("bob"));
+    }
+
+    // GET /api/v2/user -> 일반 사용자(ROLE_AUTHOR)가 전체 사용자 목록 조회 시 403 Forbidden 반환 검증
+    @Test
+    void testGetUsersAsAuthorReturnsForbidden() throws Exception {
+        mockMvc.perform(get("/api/v2/user").with(user(authorUser(1L, "alice"))))
+                .andExpect(status().isForbidden());
     }
 
     // GET /api/v2/user/{userId} -> 존재하는 사용자 조회 시 200 OK와 사용자 정보 반환 검증

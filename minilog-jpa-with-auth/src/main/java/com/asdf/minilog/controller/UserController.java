@@ -26,8 +26,12 @@ public class UserController {
     }
 
     @GetMapping
-    @Operation(summary = "사용자 목록 조회")
-    @ApiResponses({@ApiResponse(responseCode = "200", description = "성공")})
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "사용자 목록 조회 (관리자 전용)")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "성공"),
+        @ApiResponse(responseCode = "403", description = "권한 없음")
+    })
     public ResponseEntity<Iterable<UserResponseDto>> getUsers() {
         return ResponseEntity.ok(userService.getUsers());
     }

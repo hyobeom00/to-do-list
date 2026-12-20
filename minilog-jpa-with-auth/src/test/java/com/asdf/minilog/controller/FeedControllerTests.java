@@ -1,6 +1,7 @@
 package com.asdf.minilog.controller;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,7 +27,7 @@ import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 
-// FeedController의 v2 피드 조회 API 및 인증 요구를 검증하는 웹 계층 슬라이스 테스트
+// FeedController의 v2 피드 조회 API 및 @AuthenticationPrincipal 기반 IDOR 방지를 검증하는 슬라이스 테스트
 @WebMvcTest(FeedController.class)
 @Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class})
 @MockBean(JpaMetamodelMappingContext.class)
@@ -42,7 +43,7 @@ class FeedControllerTests {
                 id, username, "pw", List.of(new MinilogGrantedAuthority(Role.ROLE_AUTHOR)));
     }
 
-    // GET /api/v2/feed?followerId=1 -> 인증된 사용자의 피드 목록 조회 성공 검증
+    // GET /api/v2/feed -> 로그인한 본인의 피드 목록 조회 성공 검증 (쿼리 파라미터 followerId로 타인 ID를 넘겨도 무시)
     @Test
     void testGetFeedList() throws Exception {
         List<ArticleResponseDto> feed =
@@ -58,24 +59,23 @@ class FeedControllerTests {
 
         mockMvc.perform(
                         get("/api/v2/feed")
-                                .param("followerId", "1")
+                                .param("followerId", "2")
                                 .with(user(authorUser(1L, "alice"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].articleId").value(20L))
                 .andExpect(jsonPath("$[0].authorName").value("bob"));
+
+        verify(articleService).getFeedListByFollowerId(1L);
     }
 
-    // GET /api/v2/feed?followerId=99 -> 존재하지 않는 사용자로 피드 조회 시 404 Not Found 반환 검증
+    // GET /api/v2/feed -> 인증 주체에 해당하는 사용자가 DB에 없을 때 404 Not Found 반환 검증
     @Test
     void testGetFeedListUserNotFound() throws Exception {
         given(articleService.getFeedListByFollowerId(99L))
                 .willThrow(new UserNotFoundException("해당 아이디(99)를 가진 사용자를 찾을 수 없습니다."));
 
-        mockMvc.perform(
-                        get("/api/v2/feed")
-                                .param("followerId", "99")
-                                .with(user(authorUser(1L, "alice"))))
+        mockMvc.perform(get("/api/v2/feed").with(user(authorUser(99L, "ghost"))))
                 .andExpect(status().isNotFound());
     }
 }

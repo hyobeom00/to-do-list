@@ -3,6 +3,7 @@ package com.asdf.minilog.config;
 import com.asdf.minilog.security.JwtAuthenticationEntryPoint;
 import com.asdf.minilog.security.JwtRequestFilter;
 import com.asdf.minilog.security.oauth2.CustomOAuth2UserService;
+import com.asdf.minilog.security.oauth2.HttpCookieOAuth2AuthorizationRequestRepository;
 import com.asdf.minilog.security.oauth2.OAuth2AuthenticationFailureHandler;
 import com.asdf.minilog.security.oauth2.OAuth2AuthenticationSuccessHandler;
 import org.springframework.beans.factory.ObjectProvider;
@@ -34,6 +35,8 @@ public class SecurityConfig {
     private final ObjectProvider<CustomOAuth2UserService> customOAuth2UserServiceProvider;
     private final ObjectProvider<OAuth2AuthenticationSuccessHandler> oAuth2SuccessHandlerProvider;
     private final ObjectProvider<OAuth2AuthenticationFailureHandler> oAuth2FailureHandlerProvider;
+    private final ObjectProvider<HttpCookieOAuth2AuthorizationRequestRepository>
+            oAuth2AuthorizationRequestRepositoryProvider;
 
     @Value("${springdoc.swagger-ui.enabled:true}")
     private boolean swaggerUiEnabled;
@@ -45,13 +48,17 @@ public class SecurityConfig {
             ObjectProvider<ClientRegistrationRepository> clientRegistrationRepositoryProvider,
             ObjectProvider<CustomOAuth2UserService> customOAuth2UserServiceProvider,
             ObjectProvider<OAuth2AuthenticationSuccessHandler> oAuth2SuccessHandlerProvider,
-            ObjectProvider<OAuth2AuthenticationFailureHandler> oAuth2FailureHandlerProvider) {
+            ObjectProvider<OAuth2AuthenticationFailureHandler> oAuth2FailureHandlerProvider,
+            ObjectProvider<HttpCookieOAuth2AuthorizationRequestRepository>
+                    oAuth2AuthorizationRequestRepositoryProvider) {
         this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
         this.jwtRequestFilter = jwtRequestFilter;
         this.clientRegistrationRepositoryProvider = clientRegistrationRepositoryProvider;
         this.customOAuth2UserServiceProvider = customOAuth2UserServiceProvider;
         this.oAuth2SuccessHandlerProvider = oAuth2SuccessHandlerProvider;
         this.oAuth2FailureHandlerProvider = oAuth2FailureHandlerProvider;
+        this.oAuth2AuthorizationRequestRepositoryProvider =
+                oAuth2AuthorizationRequestRepositoryProvider;
     }
 
     @Bean
@@ -90,23 +97,27 @@ public class SecurityConfig {
                         exceptionHandling ->
                                 exceptionHandling.authenticationEntryPoint(
                                         jwtAuthenticationEntryPoint))
-                // OAuth2 인가 요청의 state 검증을 위해 기본 HttpSession 저장소가 동작할 수 있도록 IF_REQUIRED 사용
-                // (JWT 기반 API 요청은 세션을 생성하지 않으며, 추후 쿠키 기반 AuthorizationRequestRepository로 완전
-                // Stateless 전환 가능)
+                // OAuth2 인가 요청은 HttpOnly 쿠키 기반 저장소에 보관하므로 서버 세션 없이 완전 STATELESS 유지
                 .sessionManagement(
                         sessionManagement ->
                                 sessionManagement.sessionCreationPolicy(
-                                        SessionCreationPolicy.IF_REQUIRED));
+                                        SessionCreationPolicy.STATELESS));
 
         // OAuth2 클라이언트 빈이 등록된 런타임/통합 테스트 환경에서만 oauth2Login 활성화
         // (@WebMvcTest 슬라이스 테스트에서는 기존 컨트롤러 테스트에 불필요한 OAuth2 빈 의존을 강제하지 않음)
         if (clientRegistrationRepositoryProvider.getIfAvailable() != null
                 && customOAuth2UserServiceProvider.getIfAvailable() != null
                 && oAuth2SuccessHandlerProvider.getIfAvailable() != null
-                && oAuth2FailureHandlerProvider.getIfAvailable() != null) {
+                && oAuth2FailureHandlerProvider.getIfAvailable() != null
+                && oAuth2AuthorizationRequestRepositoryProvider.getIfAvailable() != null) {
             httpSecurity.oauth2Login(
                     oauth2 ->
-                            oauth2.userInfoEndpoint(
+                            oauth2.authorizationEndpoint(
+                                            authorization ->
+                                                    authorization.authorizationRequestRepository(
+                                                            oAuth2AuthorizationRequestRepositoryProvider
+                                                                    .getObject()))
+                                    .userInfoEndpoint(
                                             userInfo ->
                                                     userInfo.userService(
                                                             customOAuth2UserServiceProvider

@@ -40,7 +40,7 @@
 - [x] **엔티티 `@Data` 제거**: [`Todo`](../todo-mysql/src/main/java/com/asdf/todo/entity/Todo.java)에서 `@Data` 제거 → `@Getter`, `@NoArgsConstructor(access = AccessLevel.PROTECTED)`, `@EqualsAndHashCode(of = "id")`, 명시적 도메인 변경 메서드(`update(...)`)로 캡슐화 완료
 - [x] **생성자 의존성 주입 통일**: [`TodoController`](../todo-mysql/src/main/java/com/asdf/todo/controller/TodoController.java)의 `@Autowired private TodoService todoService;` → `private final TodoService` 생성자 주입으로 변경 완료
 - [x] **Dirty Checking 기반 수정 로직**: [`TodoService.update()`](../todo-mysql/src/main/java/com/asdf/todo/service/TodoService.java)에서 `findById()` → `todo.update(...)` 변경 감지 기반으로 전환 완료
-- [ ] **DB 스키마 마이그레이션 도입**: [`application.properties`](../todo-mysql/src/main/resources/application.properties)의 `spring.jpa.hibernate.ddl-auto=update`를 운영 안전 설정(`validate`) + **Flyway** 버전 관리로 전환 (`application-prod.properties`의 `ddl-auto=validate` 분리는 완료)
+- [x] **DB 스키마 마이그레이션 도입**: [`application.properties`](../todo-mysql/src/main/resources/application.properties)의 `spring.jpa.hibernate.ddl-auto=update`를 `validate` + **Flyway**(`flyway-core`, `flyway-mysql`, `db/migration/V1__create_todo_table.sql`) 버전 관리로 전환 완료
 
 ### 3-4. REST API 보안 및 CI/CD 보강
 - [x] **Stateless REST 보안 정책 점검**: [`SecurityConfig`](../todo-mysql/src/main/java/com/asdf/todo/config/SecurityConfig.java)에 `SessionCreationPolicy.STATELESS` 및 `application-prod.properties` 기반 Swagger UI 운영 노출 차단 적용 완료

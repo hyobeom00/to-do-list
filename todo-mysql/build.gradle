@@ -27,6 +27,9 @@ dependencies {
 	// Spring Data JPA 스타터 의존성을 추가한다.
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
+	// DB 스키마 버전 관리(마이그레이션)를 위한 Flyway 의존성 (MySQL 8 지원 모듈 포함)
+	implementation 'org.flywaydb:flyway-core'
+	implementation 'org.flywaydb:flyway-mysql'
 
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'

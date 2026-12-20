@@ -8,6 +8,7 @@ import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,13 +48,18 @@ import org.springframework.stereotype.Component;
 @Component
 public class JwtUtil implements Serializable {
     private static final long serialVersionUID = -2550185165626007488L;
-    public static final long JWT_VALIDITY = 5 * 60 * 60;
+    // Access Token 만료 시간: 30분 (Refresh Token과 함께 사용해 탈취 시 피해 창 최소화)
+    public static final long JWT_VALIDITY = 30 * 60;
 
     @Value("${jwt.secret}")
     private String secret;
 
     public String getUsernameFromToken(String token) {
         return getClaimFromToken(token, Claims::getSubject);
+    }
+
+    public String getTokenIdFromToken(String token) {
+        return getClaimFromToken(token, Claims::getId);
     }
 
     public Long getUserIdFromToken(String token) {
@@ -106,6 +112,7 @@ public class JwtUtil implements Serializable {
         // 서명 알고리즘은 Jwts.SIG.HS256과 SecretKey(getSigningKey())를 전달한다.
         return Jwts.builder()
                 .claims(claims)
+                .id(UUID.randomUUID().toString())
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + JWT_VALIDITY * 1000))

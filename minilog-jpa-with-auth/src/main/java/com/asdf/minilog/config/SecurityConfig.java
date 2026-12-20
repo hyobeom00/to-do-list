@@ -78,9 +78,12 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(
                         (request) -> {
-                            // 로그인, OAuth2 인가/콜백, 회원가입(POST /api/v2/user)은 미인증 요청 허용
+                            // 로그인, 토큰 재발급, OAuth2 인가/콜백, 회원가입(POST /api/v2/user)은 미인증 요청 허용
                             request.requestMatchers(
-                                            "/api/v2/auth/login", "/oauth2/**", "/login/oauth2/**")
+                                            "/api/v2/auth/login",
+                                            "/api/v2/auth/refresh",
+                                            "/oauth2/**",
+                                            "/login/oauth2/**")
                                     .permitAll()
                                     .requestMatchers(HttpMethod.POST, "/api/v2/user")
                                     .permitAll()

@@ -91,3 +91,14 @@
   2. `src/main/resources/db/migration/V1__create_todo_table.sql`에 버전 관리용 테이블 생성 SQL 작성(`boolean` ↔ MySQL `BIT(1)` 일치).
   3. `spring.flyway.enabled=true`, `spring.flyway.baseline-on-migrate=true`, `spring.jpa.hibernate.ddl-auto=validate` 설정으로 Flyway가 스키마를 적용하고 Hibernate는 일치 여부만 검증하도록 역할 분리.
   4. Testcontainers MySQL 8.0.32 통합 테스트 17건으로 실제 마이그레이션 및 `validate` 통과 확인.
+
+---
+
+## 12. IDOR(부적절한 객체 직접 참조) 및 과도한 조회 권한 차단
+- **IDOR란?**: 클라이언트가 보낸 숫자 ID(`?followerId=2` 등)를 서버가 "본인이 맞는지" 확인하지 않고 그대로 DB 조회에 써서 **남의 데이터를 훔쳐볼 수 있는 취약점**(OWASP Top 10 1위).
+- **전(문제)**:
+  - `GET /api/v2/feed?followerId=2`로 로그인한 `alice(id=1)`가 `bob(id=2)`의 개인 피드를 조회할 수 있었음.
+  - `GET /api/v2/user` 및 GraphQL `getUsers`로 일반 사용자가 전체 회원 목록을 조회할 수 있었음.
+- **후(해결)**:
+  - 피드 조회에서 `followerId` 파라미터를 없애고, 서버가 JWT에서 검증한 `@AuthenticationPrincipal MinilogUserDetails`(GraphQL은 `SecurityContextHolder`)의 `id`로 **항상 본인 피드만 조회**하도록 변경.
+  - 전체 회원 목록 조회(`getUsers`)에는 `@PreAuthorize("hasRole('ADMIN')")`을 붙여 일반 사용자 접근 시 `403 Forbidden`(GraphQL은 `ErrorType.FORBIDDEN`)을 반환하도록 차단.

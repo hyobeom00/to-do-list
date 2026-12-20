@@ -39,6 +39,13 @@
 - **해결**: `instanceof MinilogUserDetails` 패턴 매칭 가드와 명확한 예외 메시지를 추가하고, `.env.example`에서 미사용 `JWT_PASSWORD`를 제거함.
 - **검증**: `OAuth2AuthenticationSuccessHandlerTests`, `OAuth2AuthenticationFailureHandlerTests`.
 
+### 1-7. IDOR 및 과도한 조회 권한 차단 (`FeedController`, `UserController`, `GraphQLQueryController`)
+- **문제**: `GET /api/v2/feed?followerId=...`(및 GraphQL `getFeedList(followerId)`)가 클라이언트 전달 ID로 타인의 피드를 조회할 수 있었고, `GET /api/v2/user`(및 GraphQL `getUsers`)는 일반 사용자도 전체 회원 목록을 조회할 수 있었음.
+- **해결**:
+  - `FeedController.getFeedList()`는 `@AuthenticationPrincipal MinilogUserDetails`, `GraphQLQueryController.getFeedList()`는 `SecurityContextHolder`에서 로그인한 본인 ID만 사용하도록 변경(`schema.graphqls`의 `followerId` 인자 제거).
+  - `UserController.getUsers()`와 `GraphQLQueryController.getUsers()`에 `@PreAuthorize("hasRole('ADMIN')")`을 추가해 관리자 전용으로 제한.
+- **검증**: `FeedControllerTests`, `UserControllerTests.testGetUsersAsAuthorReturnsForbidden()`, `GraphQLQueryControllerTests`.
+
 ---
 
 ## 2. JPA 엔티티 · 데이터 무결성 보강 (`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`)
@@ -95,5 +102,5 @@
 | 모듈 | 검증 항목 | 결과 |
 |---|---|---|
 | `minilog-jpa` | Spotless + 테스트 54건 (Testcontainers 포함) | 통과 |
-| `minilog-jpa-with-auth` | Spotless + 테스트 81건 (보안·검증 단위 테스트 포함) | 통과 |
-| `minilog-graphql` | Spotless + 테스트 95건 (`@GraphQlTest` 14건 + 보안·검증 단위 테스트 포함) | 통과 |
+| `minilog-jpa-with-auth` | Spotless + 테스트 82건 (보안·검증·IDOR 단위 테스트 포함) | 통과 |
+| `minilog-graphql` | Spotless + 테스트 97건 (`@GraphQlTest` 15건 + 보안·검증·IDOR 단위 테스트 포함) | 통과 |

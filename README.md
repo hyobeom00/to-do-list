@@ -166,7 +166,8 @@ docker build -t minilog-graphql-with-docker:local .
 │   │   ├── 03-security-jwt-and-oauth2.md
 │   │   ├── 04-spring-for-graphql.md
 │   │   ├── 05-refactoring-deep-dive.md
-│   │   └── 06-docker-and-profiles.md
+│   │   ├── 06-docker-and-profiles.md
+│   │   └── 07-aws-deployment-guide.md
 │   ├── minilog-jpa-setup.md
 │   └── minilog-security-and-integrity.md
 ├── todo-in-memory/

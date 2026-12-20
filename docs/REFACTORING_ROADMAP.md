@@ -29,7 +29,7 @@
 ## 3. `todo-mysql` 후속 리팩터링 백로그
 
 ### 3-1. 의존성 및 보안 패치 최신화
-- [x] **Spring Boot 버전 업그레이드**: 전 6개 모듈을 Spring Boot `3.3.1` → **`3.5.16`**(3.5.x 최종 OSS 보안 패치 버전) + 호환 `springdoc-openapi-starter-webmvc-ui:2.10.2`로 업그레이드 완료 (`minilog-graphql`·`minilog-graphql-with-docker`는 BOM 관리 `graphql-java` + `extended-scalars:24.0` 정렬, `todo-mysql` `@MockBean` → `@MockitoBean` 전환)
+- [x] **Spring Boot 버전 업그레이드**: 초기 5개 모듈(`todo-in-memory`~`minilog-graphql`)을 Spring Boot `3.3.1` → **`3.5.16`**(3.5.x 최종 OSS 보안 패치 버전) + 호환 `springdoc-openapi-starter-webmvc-ui:2.10.2`로 일괄 업그레이드한 뒤, 6단계 `minilog-graphql-with-docker`까지 동일 버전으로 확장 완료 (`minilog-graphql`·`minilog-graphql-with-docker`는 BOM 관리 `graphql-java` + `extended-scalars:24.0` 정렬, `todo-mysql` `@MockBean` → `@MockitoBean` 전환)
 - [x] **Lombok 스코프 정리**: [`build.gradle`](../todo-mysql/build.gradle)의 `implementation 'org.projectlombok:lombok'` → `compileOnly`/`testCompileOnly`로 변경 및 `test` 태스크/`spotlessCheck` 순서 교정 완료
 
 ### 3-2. 입력값 검증 및 전역 예외 처리
@@ -50,7 +50,7 @@
 
 교재 후반부 예제 코드(`minilog-jpa`, `minilog-jpa-with-auth`, `minilog-graphql`, `minilog-graphql-with-docker`)를 학습할 때 **그대로 복사하지 않고 반드시 개선해야 할 항목**입니다.
 
-- [x] **시크릿·인프라 주소 하드코딩 금지** (`minilog-jpa-with-auth`, `minilog-graphql`, `minilog-graphql-with-docker` 전체 완료)
+- [x] **시크릿·인프라 주소 하드코딩 금지** (4단계 `minilog-jpa-with-auth`에서 최초 도입 → 5단계 `minilog-graphql` → 6단계 `minilog-graphql-with-docker`까지 전 모듈 확장 완료)
   - 교재 `application.properties`의 `jwt.secret` 평문 키와 `dev_password`, `application-prod.properties`의 AWS RDS 호스트 하드코딩 제거 → `.env` / 환경변수 주입 + 충분한 길이의 무작위 시크릿 키 사용
   - **시크릿 관리 진행 방침 (`minilog-jpa-with-auth` 적용 완료)**:
     - **로컬 개발**: `.env`(Git 제외) + `.env.example`(공개 템플릿) + `spring.config.import=optional:file:.env[.properties]` (`${DB_PASSWORD}`, `${JWT_SECRET}`)
@@ -81,6 +81,21 @@
   - 지원 종료된 `FROM openjdk:21-jdk-slim` + `root` 실행 대신 `eclipse-temurin:21-jdk-alpine` → `eclipse-temurin:21-jre-alpine` 기반 **멀티 스테이지 빌드 + non-root 유저(`appuser`)** `Dockerfile`, `.dockerignore`, `docker-compose.yml` 구현 및 검증 완료
 
 ## 5. AWS 클라우드 배포 및 후속 실전 백로그
+
+### 5-1. 단계별 진화 비교 (교재 초안 → 로컬 Docker → AWS EC2 실전)
+
+구버전 설정을 단순히 지우지 않고, **왜 바뀌었는지** 과정을 비교할 수 있도록 핵심 변화를 정리했습니다.
+
+| 영역 | 이전 단계 (교재 초안 / 로컬 Docker) | 현재 상태 (AWS 운영 준비 & EC2 실전) | 바뀐 이유 (학습 포인트) |
+|---|---|---|---|
+| **DB 스키마 관리** | `ddl-auto=update` (Hibernate 자동 변경) | **Flyway**(`V1__init_minilog_schema.sql`) + `ddl-auto=validate` | 운영 DB에서 의도치 않은 테이블/컬럼 변경 사고를 막고 SQL 변경 이력을 버전 관리 |
+| **서버 상태 확인** | 헬스체크 전용 경로 없음 | **Actuator** (`/actuator/health`만 `permitAll()`, `/actuator`는 `401`) | 로드밸런서·App Runner가 앱 생존 여부를 자동 감지하되 내부 정보 노출은 차단 |
+| **프록시/HTTPS 헤더** | 기본 설정 (직접 HTTP 수신 가정) | `server.forward-headers-strategy=framework` | AWS ALB/App Runner 뒤에서 `X-Forwarded-Proto`를 인식해 OAuth2 콜백이 `https://`로 생성되도록 보장 |
+| **CORS 정책** | 로컬 테스트 위주 고정/미분리 | `CORS_ALLOWED_ORIGINS` 환경 변수 주입 | 프론트엔드 도메인이 환경(로컬/운영)마다 달라도 코드 수정 없이 허용 출처 제어 |
+| **MySQL 포트 노출** | `docker-compose.yml`에 `3307:3306` (`0.0.0.0` 전체 바인딩) | EC2 실전에서 `127.0.0.1:3307:3306` 적용 *(저장소 반영 예정)* | DB 포트가 외부 인터넷에 노출되지 않도록 로컬호스트 전용으로 이중 차단 |
+| **시크릿 생성·적용** | `.env.example` 예시값 복사 후 수동 수정 | `openssl rand -base64 32` + `chmod 600 .env` + `docker compose up -d` | 예시 문자열의 하이픈(`-`)으로 인한 Base64 오류 방지 및 컨테이너 재생성으로 새 환경 변수 주입 |
+
+### 5-2. 완료 항목 및 남은 할 일
 
 - [x] **AWS 운영 준비 4종 적용 (`minilog-graphql-with-docker`)**
   - Flyway(`V1__init_minilog_schema.sql`, `ddl-auto=validate`), Spring Boot Actuator(`/actuator/health` `permitAll()`), `server.forward-headers-strategy=framework`, `CORS_ALLOWED_ORIGINS` 설정 완료

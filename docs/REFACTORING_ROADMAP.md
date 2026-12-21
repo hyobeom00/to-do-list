@@ -92,7 +92,8 @@
 | **서버 상태 확인** | 헬스체크 전용 경로 없음 | **Actuator** (`/actuator/health`만 `permitAll()`, `/actuator`는 `401`) | 로드밸런서·App Runner가 앱 생존 여부를 자동 감지하되 내부 정보 노출은 차단 |
 | **프록시/HTTPS 헤더** | 기본 설정 (직접 HTTP 수신 가정) | `server.forward-headers-strategy=framework` | AWS ALB/App Runner 뒤에서 `X-Forwarded-Proto`를 인식해 OAuth2 콜백이 `https://`로 생성되도록 보장 |
 | **CORS 정책** | 로컬 테스트 위주 고정/미분리 | `CORS_ALLOWED_ORIGINS` 환경 변수 주입 | 프론트엔드 도메인이 환경(로컬/운영)마다 달라도 코드 수정 없이 허용 출처 제어 |
-| **MySQL 포트 노출** | `docker-compose.yml`에 `3307:3306` (`0.0.0.0` 전체 바인딩) | EC2 실전에서 `127.0.0.1:3307:3306` 적용 *(저장소 반영 예정)* | DB 포트가 외부 인터넷에 노출되지 않도록 로컬호스트 전용으로 이중 차단 |
+| **MySQL 포트 노출** | `docker-compose.yml`에 `3307:3306` (`0.0.0.0` 전체 바인딩) | `127.0.0.1:3307:3306` 로컬호스트 전용 바인딩 *(저장소 반영 완료)* | DB 포트가 외부 인터넷에 노출되지 않도록 로컬호스트 전용으로 이중 차단 |
+| **컨테이너 자동 복구** | `restart` 정책 미설정 (재부팅·장애 시 중지 상태 유지) | `mysql`·`app` 모두 `restart: unless-stopped` 적용 | EC2 재시작이나 일시적 프로세스 종료 시 수동 개입 없이 서비스 자동 복구 |
 | **시크릿 생성·적용** | `.env.example` 예시값 복사 후 수동 수정 | `openssl rand -base64 32` + `chmod 600 .env` + `docker compose up -d` | 예시 문자열의 하이픈(`-`)으로 인한 Base64 오류 방지 및 컨테이너 재생성으로 새 환경 변수 주입 |
 
 ### 5-2. 완료 항목 및 남은 할 일
@@ -101,8 +102,8 @@
   - Flyway(`V1__init_minilog_schema.sql`, `ddl-auto=validate`), Spring Boot Actuator(`/actuator/health` `permitAll()`), `server.forward-headers-strategy=framework`, `CORS_ALLOWED_ORIGINS` 설정 완료
 - [x] **방안 A: AWS EC2(Ubuntu) + Docker Compose 실전 배포 & 보안 경계 검증**
   - 외부 PC에서 `/actuator/health`(`200 UP`), `/actuator`(`401`), `/graphql` 무토큰(`401`) 확인 및 실전 트러블슈팅 기록([8편](learning-guide/08-ec2-deployment-troubleshooting.md)) 작성 완료
-- [ ] **`minilog-graphql-with-docker/docker-compose.yml` 보안 보강 반영**
-  - MySQL 포트를 로컬호스트 전용(`127.0.0.1:3307:3306`)으로 제한하고 `restart: unless-stopped` 재시작 정책 추가
+- [x] **`minilog-graphql-with-docker/docker-compose.yml` 보안 보강 반영**
+  - MySQL 포트를 로컬호스트 전용(`127.0.0.1:3307:3306`)으로 제한하고 `restart: unless-stopped` 재시작 정책 추가 완료
 - [ ] **EC2 실동작 API 통합 시나리오 테스트**
   - 배포된 EC2 서버에서 실제 회원가입(`POST /api/v2/user`) → 로그인(`POST /api/v2/auth/login`, JWT 발급) → 인증된 GraphQL Mutation/Query(`/graphql`) E2E 검증
 - [ ] **방안 B: 관리형 AWS 아키텍처 배포 및 방안 A 리소스 정리**
